@@ -1340,7 +1340,7 @@ details.lv-sub > summary { color: var(--ink-2); }
     saveE();
     return { enc, it };
   }
-  function leaveEnc() { page.classList.remove("encw"); encLink.classList.remove("cur"); confirming = null; }
+  function leaveEnc() { page.classList.remove("encw"); encLink.classList.remove("cur"); confirming = null; boardOn = false; const db = document.getElementById("dmgBoard"); if (db) db.remove(); }
 
   // "+ Encounter" on every stat block in a chapter
   function addButtons(c) {
@@ -1494,7 +1494,7 @@ details.lv-sub > summary { color: var(--ink-2); }
         <button type="button" class="btn danger" data-act="remove">Remove</button></div>
       <p class="enc-meta">${f.found ? `AC ${esc(f.ac)} · Initiative ${esc(f.init)} · CR ${esc(f.cr)} · ${(f.xp * n).toLocaleString("en")} XP · <a href="#${esc(f.sec)}">${esc(f.book)} entry ›</a>${it.great && f.canGreat ? ` · <a href="#bestiary-beasts-of-vvardenfell--great-beasts">Great Beasts ›</a>` : ""}` : "Not found in the books any more; this is the saved copy."}</p>
       <p class="maxhp"><label>Max HP <input type="number" min="1" data-act="max" value="${it.max}" aria-label="${esc(it.n)}, maximum hit points"></label>
-        <button type="button" class="to-ini" data-act="to-ini" data-i="${i}">Hit points: in the initiative list ↑</button></p>
+        <button type="button" class="to-ini" data-act="to-ini" data-i="${i}">Damage taken: in the initiative list ↑</button></p>
       ${gearRow(it, f)}
       ${lootBox(it)}
       ${raceable(f.html) ? racePickers(it, f) + raceBox(it, f) : ""}
@@ -1652,9 +1652,9 @@ details.lv-sub > summary { color: var(--ink-2); }
       const val = `<input class="ini-val" data-id="${esc(x.id)}" inputmode="numeric" autocomplete="off" value="${x.val ?? ""}" placeholder="—" aria-label="${esc(x.name)}, initiative">`;
       if (x.pc) return `<li class="${cls}" data-id="${esc(x.id)}">${val}<span class="ini-name">${esc(x.name)}</span><span class="ini-tag">Player</span>${condBtn(x)}
         <button type="button" class="ini-x" data-act="ini-x" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from the party" title="Remove from the party">×</button>${conds(x)}</li>`;
-      const st = hpState(x.hp, x.max);   // the creature's hit points, live: type a new total, or −7 for damage and +3 to heal
-      const hp = `<span class="ini-hp${st ? " " + st : ""}"><span class="lab">HP</span><input class="ini-hpv" data-i="${x.i}" data-j="${x.j}" inputmode="text" autocomplete="off"
-        value="${x.hp}" aria-label="${esc(x.name)}, hit points" title="Type a new total, or −7 for damage and +3 to heal, then press Enter"><span class="of">/ ${x.max}</span>${st ? `<span class="st">${st === "down" ? "Down" : "Bloodied"}</span>` : ""}</span>`;
+      const st = hpState(x.hp, x.max);   // damage taken, counted up toward max HP: type 7 to add 7 damage, −3 to heal 3, =20 to set the total
+      const hp = `<span class="ini-hp${st ? " " + st : ""}"><span class="lab">Dmg</span><input class="ini-hpv" data-i="${x.i}" data-j="${x.j}" inputmode="text" autocomplete="off"
+        value="${x.max - x.hp}" aria-label="${esc(x.name)}, damage taken" title="Type the damage dealt (7) to add it, −3 to heal, or =20 to set the total, then press Enter"><span class="of">of ${x.max}</span>${st ? `<span class="st">${st === "down" ? "Down" : "Bloodied"}</span>` : ""}</span>`;
       const used = (I.ru && I.ru[x.id]) || {};
       const race = x.race ? `<span class="ini-race">${x.resist.length ? `<span class="rz" title="${esc(x.race)}: Resistance to ${esc(x.resist.join(" and "))}">Resists ${esc(x.resist.join(", ").toLowerCase())}</span>` : ""}${x.uses.map(([u, n]) => {
         const left = n - (used[u] || 0);
@@ -1709,9 +1709,39 @@ details.lv-sub > summary { color: var(--ink-2); }
     put($("#iniCtl"), body.ctl); put($("#iniHint"), body.hint); putRows($("#iniList"), body.rows, body.empty);
     put($("#iniNow"), top.now); put($("#iniRem"), top.rem); bar.hidden = !I.round;
     if (again && !a.isConnected) { const n = page.querySelector(again); if (n) { n.focus({ preventScroll: true }); n.select(); } }
+    if (boardOn) drawBoard();
     const turn = I.round ? I.turn : null;   // outline the card of the creature whose turn it is
     page.querySelectorAll(".enc-card").forEach((c) => { const it = enc.items[+c.dataset.i]; c.classList.toggle("is-turn", !!it && !!turn && turn.startsWith(`c:${it.k}#`)); });
   }
+  // ---- the damage board: a full-screen list for the players, of the damage each creature has taken, without max HP ----
+  let boardOn = false;
+  const BOARD_CSS = `.dmg-board{position:fixed;inset:0;z-index:9999;background:var(--paper);color:var(--ink);overflow:auto;padding:max(24px,env(safe-area-inset-top,0px)) 24px 32px;font-family:var(--f-body)}
+    .dmg-board .db-in{max-width:900px;margin:0 auto}
+    .dmg-board h2{font-family:var(--f-head);font-weight:400;font-size:clamp(28px,5vw,48px);line-height:1.05;margin:0 0 4px;color:var(--red)}
+    .dmg-board .db-sub{margin:0 0 20px;color:var(--ink-2);font-size:17px}
+    .dmg-board ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+    .dmg-board li{display:flex;align-items:baseline;gap:16px;padding:12px 18px;border:1px solid var(--rule);border-radius:10px;background:var(--paper-3)}
+    .dmg-board .db-n{flex:1;font-family:var(--f-head);font-size:clamp(20px,3.2vw,30px)}
+    .dmg-board .db-d{font-family:var(--f-head);font-size:clamp(34px,6vw,64px);line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+    .dmg-board .db-d small{font-size:16px;color:var(--ink-2);margin-left:6px}
+    .dmg-board li.dead{opacity:.55}.dmg-board li.dead .db-n::after{content:" · Defeated";font-size:.7em;color:var(--ink-2)}
+    .dmg-board .db-x{position:fixed;top:max(14px,env(safe-area-inset-top,0px));right:16px;min-height:44px;padding:0 16px;font:inherit;font-size:16px;border:1px solid var(--rule);border-radius:8px;background:var(--paper-2);color:var(--ink);cursor:pointer}`;
+  function drawBoard() {
+    const enc = curEnc();
+    let el = document.getElementById("dmgBoard");
+    if (!boardOn || !enc || !page.classList.contains("encw")) { boardOn = false; if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement("div"); el.id = "dmgBoard"; el.className = "dmg-board"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Damage board");
+      el.addEventListener("click", (e) => { if (e.target.closest(".db-x")) { boardOn = false; el.remove(); } });
+      document.body.append(el);
+    }
+    const I = iniOf(enc), list = iniEntries(enc).filter((x) => !x.pc);
+    const rows = list.map((x) => `<li class="${x.down ? "dead" : ""}"><span class="db-n">${esc(x.name)}</span><span class="db-d">${Math.max(0, x.max - x.hp)}<small>damage</small></span></li>`).join("");
+    const html = `<style>${BOARD_CSS}</style><button type="button" class="db-x">Close</button><div class="db-in"><h2>${esc(enc.name)}</h2>
+      <p class="db-sub">Damage dealt so far${I.round ? ` · Round ${I.round}` : ""}</p><ol>${rows || `<li><span class="db-n">No creatures yet.</span></li>`}</ol></div>`;
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+  }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && boardOn) { boardOn = false; drawBoard(); } });
   function syncParty(enc) {   // the party size for the XP budget follows the party list
     if (!E.players.length) return;
     E.party.size = Math.min(10, E.players.length);
@@ -1780,7 +1810,8 @@ details.lv-sub > summary { color: var(--ink-2); }
     if (enc) {
       const tools = confirming === "clear" ? `<span class="q">Remove every creature from ${esc(enc.name)}?</span><button type="button" class="btn go" data-act="clear-yes">Clear</button><button type="button" class="btn" data-act="no">Cancel</button>`
         : confirming === "delete" ? `<span class="q">Delete ${esc(enc.name)}?</span><button type="button" class="btn go" data-act="delete-yes">Delete</button><button type="button" class="btn" data-act="no">Cancel</button>`
-        : `<button type="button" class="btn" data-act="reset" ${enc.items.length ? "" : "disabled"}>Reset HP</button>
+        : `<button type="button" class="btn" data-act="board" ${enc.items.length ? "" : "disabled"} title="A big list of the damage each creature has taken, without max HP, to show your players">Damage board</button>
+           <button type="button" class="btn" data-act="reset" ${enc.items.length ? "" : "disabled"}>Reset damage</button>
            <button type="button" class="btn danger" data-act="clear" ${enc.items.length ? "" : "disabled"}>Clear encounter</button>
            <button type="button" class="btn danger" data-act="delete">Delete</button>`;
       body = `<div class="enc-top"><label class="enc-name"><input id="encName" value="${esc(enc.name)}" maxlength="60" aria-label="Encounter name"></label>
@@ -1798,7 +1829,7 @@ details.lv-sub > summary { color: var(--ink-2); }
             <button type="button" class="btn" data-act="ini-addp">Add</button><span>The party is the same in every encounter.</span></div></section>
         <div class="enc-add"><input id="encFind" type="search" placeholder="Add a creature: type its name…" autocomplete="off" enterkeyhint="done" aria-label="Find a creature to add">
           <ul class="enc-found" id="encFound"></ul></div>
-        <p class="enc-hint">Hit points are in the initiative list: type a new total, or −7 for damage and +3 for healing, then press Enter.</p>
+        <p class="enc-hint">Damage is tracked in the initiative list: type the damage dealt (say 7) and press Enter to add it to the total. Type −3 to heal 3, or =20 to set the total. At max HP or more, the creature is down. “Damage board” shows the totals to your players without max HP.</p>
         <div class="enc-grid">${enc.items.map(card).join("") || `<p class="enc-empty">No creatures yet. Search above, or use + Encounter on any stat block in the Bestiary or the DM's guide.</p>`}</div>`;
     }
     page.innerHTML = `<div class="enc scr" data-scr="${SC.tab}" data-mode="${SC.mode === "places" ? "places" : "combat"}"><div class="crumb"><span>Dungeon Master's tools</span></div>
@@ -1829,16 +1860,20 @@ details.lv-sub > summary { color: var(--ink-2); }
   function applyHp(input) {   // an HP box in the initiative list: data-i is the kind of creature, data-j which one
     const enc = curEnc(); if (!enc) return;
     const it = enc.items[+input.dataset.i], j = +input.dataset.j; if (!it || it.hp[j] == null) return;
-    const v = input.value.trim().replace(/[−–]/g, "-"), old = it.hp[j];
-    let h = old;
-    if (/^[+-]\s*\d+$/.test(v)) h = old + parseInt(v.replace(/\s/g, ""), 10);
-    else if (/^\d+$/.test(v)) h = parseInt(v, 10);
-    h = Math.max(0, Math.min(it.max, h));
-    it.hp[j] = h; input.value = h;
+    // the box shows the damage taken so far: a number adds that much damage, −3 heals 3, =20 sets the total.
+    // Damage isn't capped at max HP, so the total the players see never gives the creature's hit points away.
+    if (input._done === input.value) return;   // already applied: the redraw that follows Enter commits the box again
+    const v = input.value.trim().replace(/[−–]/g, "-").replace(/\s/g, ""), old = it.hp[j], had = it.max - old;
+    let d = had;
+    if (/^=\d+$/.test(v)) d = parseInt(v.slice(1), 10);
+    else if (/^[+-]?\d+$/.test(v)) d = had + parseInt(v, 10);
+    d = Math.max(0, d);
+    const h = it.max - d;
+    it.hp[j] = h; input.value = d; input._done = input.value;
     const id = cid(it, j), cs = iniOf(enc).cond[id] || [];
     if (h < old && cs.some((c) => c.k === "Concentrating")) {   // 2024: DC 10 or half the damage, whichever is higher, up to 30
       const who = itemInfo(it).name + (it.hp.length > 1 ? ` ${j + 1}` : "");
-      if (h <= 0) { dropCond(enc, id, "Concentrating"); toast(`${esc(who)} drops to 0 HP, so their Concentration ends.`); }
+      if (h <= 0) { dropCond(enc, id, "Concentrating"); toast(`${esc(who)} is down, so their Concentration ends.`); }
       else toast(`<b>${esc(who)} is concentrating:</b> Constitution saving throw, DC ${Math.min(30, Math.max(10, Math.floor((old - h) / 2)))}.`);
     }
     saveE();
@@ -1857,6 +1892,7 @@ details.lv-sub > summary { color: var(--ink-2); }
     if (act.startsWith("sync-")) { syncAct(act, b); return; }
     if (!enc) return;
     if (act.startsWith("ini-")) { iniAct(enc, act, b); return; }
+    if (act === "board") { boardOn = true; drawBoard(); return; }
     if (act === "reset") enc.items.forEach((x) => { x.hp = x.hp.map(() => x.max); });
     else if (act === "clear" || act === "delete") { confirming = act; }
     else if (act === "no") confirming = null;
@@ -1889,7 +1925,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       const it = enc.items[+t.closest(".enc-card").dataset.i], oldMax = it.max;
       it.great = t.checked;
       const newMax = itemInfo(it).hp;
-      it.hp = it.hp.map((h) => Math.max(0, Math.min(newMax, newMax - (oldMax - h)))); it.max = newMax; saveE(); drawEnc();
+      it.hp = it.hp.map((h) => newMax - (oldMax - h)); it.max = newMax; saveE(); drawEnc();
     } else if (t.dataset.act === "race" || t.dataset.act === "race-all") {   // one creature's race, or the whole group's
       const it = enc.items[+t.closest(".enc-card").dataset.i];
       if (t.dataset.act === "race-all" && t.value === "-") return;
@@ -1899,7 +1935,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       saveE(); drawEnc();
     } else if (t.dataset.act === "max") {
       const it = enc.items[+t.closest(".enc-card").dataset.i], v = Math.max(1, parseInt(t.value, 10) || it.max);
-      it.hp = it.hp.map((h) => (h === it.max ? v : Math.min(h, v))); it.max = v; saveE(); drawEnc();
+      it.hp = it.hp.map((h) => v - (it.max - h)); it.max = v; saveE(); drawEnc();   // the damage taken stays the same
     } else if (t.id === "encSize" || t.id === "encLevel") {
       E.party = { size: +$("#encSize").value || 4, level: +$("#encLevel").value || 1 }; saveE();
       $("#encSum").innerHTML = difficulty(enc); if (panelTab() === "rules") scrRedraw();
