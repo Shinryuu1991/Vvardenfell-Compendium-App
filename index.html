@@ -449,6 +449,17 @@ iframe.papers { display: block; box-sizing: border-box; width: 100%; height: 80v
 .race-one span { font-family: var(--f-sc); font-size: 0.78rem; color: var(--gold); }
 .race-one select { font: inherit; padding: 0.1rem 0.2rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); max-width: 9.5rem; }
 .race-one.all select { color: var(--brown); }
+.dz-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.55rem; margin: 0.1rem 0 0.35rem; font-size: 0.82rem; }
+.dz-row select { font: inherit; padding: 0.1rem 0.2rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); max-width: 15rem; }
+.enc-card.is-dz .dz-row select, .enc-card.is-bl .dz-row .great { border-color: var(--red); color: var(--red); }
+.dz-box { border: 1px solid var(--red); border-radius: 6px; background: var(--paper-2); padding: 0.4rem 0.6rem 0.3rem; margin: 0.35rem 0 0.4rem; font-size: 0.9rem; }
+.dz-box p { margin: 0.15rem 0; }
+.dz-box .dz-note { font-size: 0.82rem; color: var(--ink-2); }
+.dz-new { color: var(--red); font-weight: 700; }
+.dz-was { font-size: 0.82em; color: var(--ink-2); }
+.statblock .dz-chg, .statblock .dz-add { background: color-mix(in srgb, var(--red) 9%, transparent); box-shadow: inset 3px 0 0 var(--red); padding-left: 0.4rem; margin-left: -0.4rem; border-radius: 0 4px 4px 0; }
+.statblock .dz-add .dz-tag, .statblock .dz-hit { font-family: var(--f-sc); font-size: 0.78em; color: var(--red); }
+.statblock .dz-hit { display: block; }
 .race-box { border: 1px solid var(--gold); border-radius: 6px; background: var(--paper-2); padding: 0.4rem 0.6rem 0.3rem; margin: 0.35rem 0 0.4rem; font-size: 0.9rem; }
 .race-box p { margin: 0.15rem 0; }
 .race-box .sb-sec { font-family: var(--f-sc); color: var(--red); font-size: 0.9rem; border-bottom: 1px solid var(--rule); margin: 0.4rem 0 0.2rem; }
@@ -1385,7 +1396,8 @@ details.lv-sub > summary { color: var(--ink-2); }
       <label>of level <input id="encLevel" type="number" min="1" max="20" value="${level}" aria-label="Character level"></label>
       <span>Budgets: Low ${lo.toLocaleString("en")} · Moderate ${mo.toLocaleString("en")} · High ${hi.toLocaleString("en")}</span>`;
   }
-  function itemInfo(it) {
+  function itemInfo(it) { return dzApply(it, itemBase(it)); }
+  function itemBase(it) {
     const s = sbIndex().byKey[it.k], g = GREAT && GREAT[it.k];
     if (it.great && g) return { name: g.name, html: g.html, sec: s ? s.sec : "", book: s ? s.book : "", found: !!s, canGreat: true, ...sbInfo(g.html) };
     if (s) return { name: s.name, html: s.html, sec: s.sec, book: s.book, found: true, canGreat: !!g, hp: s.hp, xp: s.xp, cr: s.cr, ac: s.ac, init: s.init };
@@ -1482,12 +1494,118 @@ details.lv-sub > summary { color: var(--ink-2); }
     const all = it.hp.length > 1 ? `<label class="race-one all"><span>All</span><select data-act="race-all" aria-label="Same race for every ${esc(f.name)}"><option value="-">Same for all…</option><option value="">As printed</option>${RACE_NAMES.map((r) => `<option value="${r}">${r}</option>`).join("")}</select></label>` : "";
     return `<div class="race-row"><span class="race-lab">Race</span>${rs.map((_, j) => one(j)).join("")}${all}</div>`;
   }
+  // ---- disease and the Blight, for each group of beasts and monstrosities: the Bestiary's Diseased Creature and Blighted Creature
+  // templates (Using This Bestiary: Disease and the Blight). The diseases, their effects and the long-rest rules are read from the
+  // Bestiary, so the screen follows the book. A carrier isn't hindered by its own disease: only its victims are.
+  const DZ_SEC = "bestiary-using-this-bestiary--";
+  let DZ = null;
+  function diseases() {   // { list: [{ name, effect, by, blight }], byName, rule: { common, blight } }
+    if (DZ) return DZ;
+    DZ = { list: [], byName: {}, rule: { common: "", blight: "" } };
+    const c = chapterById["bestiary-using-this-bestiary"]; if (!c) return DZ;
+    const tpl = document.createElement("template"); tpl.innerHTML = c.h;
+    const txt = (el) => el.textContent.replace(/\s+/g, " ").trim();
+    for (const [id, blight] of [["common-diseases", false], ["blight-diseases", true]]) {
+      const h = tpl.content.getElementById(DZ_SEC + id); if (!h) continue;
+      let el = h.nextElementSibling;
+      while (el && !/^H[1-6]$/.test(el.tagName) && !(el.tagName === "TABLE" || el.querySelector("table"))) el = el.nextElementSibling;
+      const t = el && (el.tagName === "TABLE" ? el : el.querySelector("table")); if (!t) continue;
+      for (const tr of t.querySelectorAll("tbody tr")) {
+        const td = [...tr.querySelectorAll("td")].map(txt);
+        if (td[0]) { const d = { name: td[0], effect: td[1] || "", by: td[2] || "", blight }; DZ.list.push(d); DZ.byName[d.name] = d; }
+      }
+    }
+    const sec = tpl.content.getElementById(DZ_SEC + "disease-and-the-blight");
+    for (let el = sec && sec.nextElementSibling; el && !/^H[1-3]$/.test(el.tagName); el = el.nextElementSibling)
+      for (const st of el.querySelectorAll("li strong")) {
+        const k = txt(st).replace(/\.$/, "").toLowerCase(), body = txt(st.parentElement).slice(txt(st).length).trim();
+        if (k === "common diseases") DZ.rule.common = body; else if (k === "blight diseases") DZ.rule.blight = body;
+      }
+    return DZ;
+  }
+  const dzOk = (html) => /class="sb-type"><em>[^<]*\b(Beast|Monstrosity)\b/.test(html || "");   // the templates are for beasts and monsters
+  const dzOne = (w) => w.trim().toLowerCase().replace(/^(blighted|greater) /, "").replace(/ves$/, "f").replace(/s$/, "");
+  function dzUsual(name, blight) {   // the disease the Bestiary lists for this kind of creature, if any
+    const n = name.toLowerCase().replace(/^great /, ""), first = n.split(/[\s-]/)[0];
+    let best = null, score = 0;
+    for (const d of diseases().list) {
+      if (d.blight !== blight) continue;
+      for (const part of d.by.split(/;|,| and /).map(dzOne).filter(Boolean)) {
+        const sc = part === n ? 3 : part === first ? 2 : n.startsWith(part + " ") ? 1 : 0;
+        if (sc > score) { score = sc; best = d.name; }
+      }
+    }
+    return best;
+  }
+  const CR_STEPS = ["0", "1/8", "1/4", "1/2", ...Array.from({ length: 30 }, (_, i) => String(i + 1))];
+  const CR_XP = [10, 25, 50, 100, 200, 450, 700, 1100, 1800, 2300, 2900, 3900, 5000, 5900, 7200, 8400, 10000, 11500, 13000, 15000, 18000, 20000, 22000, 25000, 33000, 41000, 50000, 62000, 75000, 90000, 105000, 120000, 135000, 155000];
+  function dzApply(it, f) {   // the creature with its template: numbers for the fight, and a stat block with every change marked
+    const dz = it.dz && diseases().byName[it.dz], bl = !!it.bl;
+    if ((!dz && !bl) || !f.html || !dzOk(f.html)) return f;
+    let html = f.html; const changed = [], added = [];
+    const nums = sbNums(f.html), dc = 8 + nums.pb + (nums.mods.con ?? 0), base = f.name.toLowerCase(), out = Object.assign({}, f);
+    out.name = (bl ? "Blighted " : "Diseased ") + f.name;
+    if (bl) {
+      const hp = f.hp + Math.floor(f.hp / 2);
+      html = html.replace(/<p><strong>HP<\/strong> \d+([^<]*)<\/p>/, (all, rest) => `<p class="dz-chg"><strong>HP</strong> <span class="dz-new">${hp}</span>${rest} <span class="dz-was">(was ${f.hp}; Blighted: +half)</span></p>`);
+      changed.push(`HP ${f.hp} → <b>${hp}</b>`); out.hp = hp;
+      const i = CR_STEPS.indexOf(String(f.cr));
+      if (i >= 0 && i < CR_STEPS.length - 1) {
+        const cr = CR_STEPS[i + 1], xp = CR_XP[i + 1];
+        html = html.replace(/<p><strong>CR<\/strong> [\d/]+ \(XP [\d,]+;([^<]*)<\/p>/, (all, rest) => `<p class="dz-chg"><strong>CR</strong> <span class="dz-new">${cr}</span> (XP <span class="dz-new">${xp.toLocaleString("en")}</span>;${rest} <span class="dz-was">(was CR ${f.cr}, XP ${f.xp.toLocaleString("en")})</span></p>`);
+        changed.push(`CR ${f.cr} → <b>${cr}</b>`, `XP ${f.xp.toLocaleString("en")} → <b>${xp.toLocaleString("en")}</b> each`); out.cr = cr; out.xp = xp;
+      }
+    }
+    if (dz) {   // the trait, and a reminder under every attack
+      const kind = dz.blight ? "Blight" : "Disease";
+      const trait = `<p class="dz-add"><em><strong>${kind} (${esc(dz.name)}).</strong></em> Once per turn, when the ${esc(base)} hits a target with an attack, the target must succeed on a DC ${dc} Constitution saving throw or contract ${esc(dz.name)}. <span class="dz-tag">${bl ? "Blighted" : "Diseased"}</span></p>`;
+      if (html.includes('<div class="sb-sec">Traits</div>')) html = html.replace('<div class="sb-sec">Traits</div>', (h) => h + trait);
+      else html = html.replace('<div class="sb-sec">Actions</div>', (h) => `<div class="sb-sec">Traits</div>${trait}${h}`);
+      html = html.replace(/(<p><em><strong>[^<]+<\/strong> (?:Melee|Ranged|Melee or Ranged) Attack Roll:<\/em>[\s\S]*?)<\/p>/g,
+        (all, body) => `${body}<span class="dz-hit">+ ${esc(dz.name)}: DC ${dc} Constitution save (once per turn)</span></p>`);
+      added.push(`${kind} rider on its attacks: DC <b>${dc}</b> Constitution save or ${esc(dz.name)} (8 + PB ${nums.pb} + Con ${signed(nums.mods.con ?? 0)})`);
+    }
+    if (bl) {   // Aggressive, as a bonus action
+      const ba = `<p class="dz-add"><em><strong>Aggressive.</strong></em> The ${esc(base)} moves up to its Speed toward an enemy it can see. <span class="dz-tag">Blighted</span></p>`;
+      if (html.includes('<div class="sb-sec">Bonus Actions</div>')) html = html.replace('<div class="sb-sec">Bonus Actions</div>', (h) => h + ba);
+      else {
+        const a = html.indexOf('<div class="sb-sec">Actions</div>'), nx = a < 0 ? -1 : html.indexOf('<div class="sb-sec">', a + 10);
+        const sec = `<div class="sb-sec">Bonus Actions</div>${ba}`;
+        html = nx >= 0 ? html.slice(0, nx) + sec + html.slice(nx) : html.replace(/<\/div>\s*$/, sec + "</div>");
+      }
+      added.push("Aggressive (Bonus Action): moves up to its Speed toward an enemy");
+    }
+    html = html.replace(/(<div class="sb-name">)([^<]*)(<\/div>)/, (all, a, nm, b) => `${a}<span class="dz-new">${bl ? "Blighted" : "Diseased"}</span> ${nm}${b}`);
+    out.html = html; out.dz = { dz, bl, changed, added };
+    return out;
+  }
+  function dzRow(it, f) {   // the disease picker and the Blighted box, for beasts and monstrosities
+    const base = itemBase(it); if (!dzOk(base.html)) return "";
+    const D = diseases(); if (!D.list.length) return "";
+    const uc = dzUsual(base.name, false), ub = dzUsual(base.name, true);
+    const opt = (d) => `<option value="${esc(d.name)}"${d.name === it.dz ? " selected" : ""}>${esc(d.name)}${d.name === uc || d.name === ub ? " (its usual)" : ""}</option>`;
+    const group = (label, blight) => `<optgroup label="${label}">${D.list.filter((d) => d.blight === blight).map(opt).join("")}</optgroup>`;
+    return `<div class="dz-row"><span class="race-lab">Disease</span>
+      <select data-act="dz" aria-label="${esc(base.name)}, disease it carries"><option value="">None</option>${group("Common diseases", false)}${group("Blight diseases", true)}</select>
+      <label class="great" title="Use the Blighted Creature template (Bestiary, Using This Bestiary)"><input type="checkbox" data-act="bl" ${it.bl ? "checked" : ""}> Blighted</label></div>`;
+  }
+  function dzBox(it, f) {   // what the templates changed, and what the disease does to whoever catches it
+    if (!f.dz) return "";
+    const { dz, bl, changed, added } = f.dz, D = diseases();
+    const head = [bl ? "Blighted" : "Diseased", dz ? esc(dz.name) : ""].filter(Boolean).join(" · ");
+    return `<div class="dz-box"><div class="race-h">${head}<span>Changes are marked in red on the stat block</span></div>
+      ${changed.length ? `<p><strong>Changed:</strong> ${changed.join(" · ")}</p>` : ""}
+      ${added.length ? `<p><strong>Added:</strong> ${added.join(" · ")}</p>` : ""}
+      ${dz ? `<p><strong>A character who catches ${esc(dz.name)}:</strong> ${esc(dz.effect)}.</p>
+        <p><strong>${dz.blight ? "Blight disease" : "Common disease"} (Constitution save at the end of each Long Rest):</strong> ${esc(dz.blight ? D.rule.blight : D.rule.common)}</p>` : ""}
+      <p class="dz-note">Its own saves, AC and attacks don't change: a carrier isn't hindered by its disease. <a href="#bestiary-using-this-bestiary--disease-and-the-blight">Disease and the Blight ›</a></p></div>`;
+  }
   function card(it, i) {
     const s = sbIndex().byKey[it.k];
     if (s && s.html !== it.snap) it.snap = s.html;   // follow fixes to the book; keep the saved copy if a creature is ever renamed
     const f = gearInfo(it, itemInfo(it)), n = it.hp.length;
     const greatBox = f.canGreat ? `<label class="great" title="Use the Great Beast template (Bestiary, Chapter One)"><input type="checkbox" data-act="great" ${it.great ? "checked" : ""}> Great beast</label>` : "";
-    return `<section class="enc-card${it.great && f.canGreat ? " is-great" : ""}" data-i="${i}">
+    return `<section class="enc-card${it.great && f.canGreat ? " is-great" : ""}${f.dz && f.dz.dz ? " is-dz" : ""}${f.dz && f.dz.bl ? " is-bl" : ""}" data-i="${i}">
       <div class="enc-head"><h2>${esc(f.name)}</h2>${greatBox}
         <span class="cnt"><button type="button" data-act="dec" aria-label="One fewer ${esc(it.n)}" ${n <= 1 ? "disabled" : ""}>−</button><span>×${n}</span>
         <button type="button" data-act="inc" aria-label="One more ${esc(it.n)}">+</button></span>
@@ -1498,6 +1616,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       ${gearRow(it, f)}
       ${lootBox(it)}
       ${raceable(f.html) ? racePickers(it, f) + raceBox(it, f) : ""}
+      ${dzRow(it, f)}${dzBox(it, f)}
       ${f.html}
     </section>`;
   }
@@ -1924,6 +2043,18 @@ details.lv-sub > summary { color: var(--ink-2); }
     else if (t.dataset.act === "great") {  // switch to or from the great beast version, keeping the damage each creature has taken
       const it = enc.items[+t.closest(".enc-card").dataset.i], oldMax = it.max;
       it.great = t.checked;
+      const newMax = itemInfo(it).hp;
+      it.hp = it.hp.map((h) => newMax - (oldMax - h)); it.max = newMax; saveE(); drawEnc();
+    } else if (t.dataset.act === "dz") {   // the disease this group carries
+      const it = enc.items[+t.closest(".enc-card").dataset.i];
+      if (t.value) it.dz = t.value; else delete it.dz;
+      saveE(); drawEnc();
+    } else if (t.dataset.act === "bl") {   // blighted or not: HP and CR change, keeping the damage each creature has taken
+      const it = enc.items[+t.closest(".enc-card").dataset.i], oldMax = it.max, name = itemBase(it).name, D = diseases(), cur = it.dz && D.byName[it.dz];
+      it.bl = t.checked; if (!it.bl) delete it.bl;
+      if (it.bl && !(cur && cur.blight)) it.dz = dzUsual(name, true) || (D.list.find((d) => d.blight) || {}).name;   // a blighted creature carries a Blight disease
+      else if (!it.bl && cur && cur.blight) { const c = dzUsual(name, false); if (c) it.dz = c; else delete it.dz; }
+      if (!it.dz) delete it.dz;
       const newMax = itemInfo(it).hp;
       it.hp = it.hp.map((h) => newMax - (oldMax - h)); it.max = newMax; saveE(); drawEnc();
     } else if (t.dataset.act === "race" || t.dataset.act === "race-all") {   // one creature's race, or the whole group's
