@@ -449,9 +449,10 @@ iframe.papers { display: block; box-sizing: border-box; width: 100%; height: 80v
 .race-one span { font-family: var(--f-sc); font-size: 0.78rem; color: var(--gold); }
 .race-one select { font: inherit; padding: 0.1rem 0.2rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); max-width: 9.5rem; }
 .race-one.all select { color: var(--brown); }
-.dz-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.55rem; margin: 0.1rem 0 0.35rem; font-size: 0.82rem; }
-.dz-row select { font: inherit; padding: 0.1rem 0.2rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); max-width: 15rem; }
-.enc-card.is-dz .dz-row select, .enc-card.is-bl .dz-row .great { border-color: var(--red); color: var(--red); }
+.cond.dz { background: color-mix(in srgb, var(--red) 12%, var(--paper-3)); }
+.cond.dz .cond-n { font-weight: 700; }
+.dz-pick .cp-c small { display: block; font-size: 0.68rem; opacity: 0.8; }
+.dz-hint { font-size: 0.8rem; color: var(--ink-2); margin: 0.1rem 0 0.3rem; }
 .dz-box { border: 1px solid var(--red); border-radius: 6px; background: var(--paper-2); padding: 0.4rem 0.6rem 0.3rem; margin: 0.35rem 0 0.4rem; font-size: 0.9rem; }
 .dz-box p { margin: 0.15rem 0; }
 .dz-box .dz-note { font-size: 0.82rem; color: var(--ink-2); }
@@ -1387,7 +1388,7 @@ details.lv-sub > summary { color: var(--ink-2); }
     drawEnc(); window.scrollTo(0, 0);
   }
   function difficulty(enc) {
-    const xp = enc.items.reduce((t, it) => t + itemInfo(it).xp * it.hp.length, 0);
+    const xp = enc.items.reduce((t, it) => t + itemXp(it), 0);
     const size = Math.max(1, Math.min(10, +E.party.size || 4)), level = Math.max(1, Math.min(20, +E.party.level || 1));
     const [lo, mo, hi] = BUDGET[level].map((b) => b * size);
     const label = !xp ? "" : xp <= lo ? "Low" : xp <= mo ? "Moderate" : xp <= hi ? "High" : "Beyond High";
@@ -1396,7 +1397,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       <label>of level <input id="encLevel" type="number" min="1" max="20" value="${level}" aria-label="Character level"></label>
       <span>Budgets: Low ${lo.toLocaleString("en")} · Moderate ${mo.toLocaleString("en")} · High ${hi.toLocaleString("en")}</span>`;
   }
-  function itemInfo(it) { return dzApply(it, itemBase(it)); }
+  function itemInfo(it) { return itemBase(it); }
   function itemBase(it) {
     const s = sbIndex().byKey[it.k], g = GREAT && GREAT[it.k];
     if (it.great && g) return { name: g.name, html: g.html, sec: s ? s.sec : "", book: s ? s.book : "", found: !!s, canGreat: true, ...sbInfo(g.html) };
@@ -1539,21 +1540,40 @@ details.lv-sub > summary { color: var(--ink-2); }
   }
   const CR_STEPS = ["0", "1/8", "1/4", "1/2", ...Array.from({ length: 30 }, (_, i) => String(i + 1))];
   const CR_XP = [10, 25, 50, 100, 200, 450, 700, 1100, 1800, 2300, 2900, 3900, 5000, 5900, 7200, 8400, 10000, 11500, 13000, 15000, 18000, 20000, 22000, 25000, 33000, 41000, 50000, 62000, 75000, 90000, 105000, 120000, 135000, 155000];
-  function dzApply(it, f) {   // the creature with its template: numbers for the fight, and a stat block with every change marked
-    const dz = it.dz && diseases().byName[it.dz], bl = !!it.bl;
+  function dzUnits(it) {   // each creature's disease and Blight: [{ d: disease name or "", b: blighted }]
+    if (it.dz !== undefined || it.bl !== undefined) {   // a save from when one setting covered the whole group
+      if (it.bl) it.max = Math.round(it.max / 1.5);   // it.max is now the plain maximum; Blighted adds half on top
+      it.dzs = it.hp.map(() => ({ d: it.dz || "", b: !!it.bl })); delete it.dz; delete it.bl;
+    }
+    const a = it.dzs || [];
+    return it.hp.map((_, j) => { const u = a[j] || {}; return { d: u.d || "", b: !!u.b }; });
+  }
+  const maxOf = (it, j) => (dzUnits(it)[j] || {}).b ? it.max + Math.floor(it.max / 2) : it.max;   // Blighted: Hit Point maximum up by half
+  function rebase(it, change) {   // change the creatures' maximums, keeping the damage each one has taken
+    const old = it.hp.map((_, j) => maxOf(it, j)); change();
+    it.hp = it.hp.map((h, j) => maxOf(it, j) - (old[j] - h));
+  }
+  function setUnit(it, j, u) {
+    rebase(it, () => {
+      const us = dzUnits(it); us[j] = { d: u.d || "", b: !!u.b };
+      if (us.some((x) => x.d || x.b)) it.dzs = us.map((x) => (x.d || x.b ? x : null)); else delete it.dzs;
+    });
+  }
+  function dzApply(it, f, u) {   // one creature with its templates: numbers for the fight, and a stat block with every change marked
+    const dz = u && u.d && diseases().byName[u.d], bl = !!(u && u.b);
     if ((!dz && !bl) || !f.html || !dzOk(f.html)) return f;
     let html = f.html; const changed = [], added = [];
     const nums = sbNums(f.html), dc = 8 + nums.pb + (nums.mods.con ?? 0), base = f.name.toLowerCase(), out = Object.assign({}, f);
     out.name = (bl ? "Blighted " : "Diseased ") + f.name;
     if (bl) {
-      const hp = f.hp + Math.floor(f.hp / 2);
-      html = html.replace(/<p><strong>HP<\/strong> \d+([^<]*)<\/p>/, (all, rest) => `<p class="dz-chg"><strong>HP</strong> <span class="dz-new">${hp}</span>${rest} <span class="dz-was">(was ${f.hp}; Blighted: +half)</span></p>`);
-      changed.push(`HP ${f.hp} → <b>${hp}</b>`); out.hp = hp;
+      const was = it.max, hp = was + Math.floor(was / 2);
+      html = html.replace(/<p><strong>HP<\/strong> \d+([^<]*)<\/p>/, (all, rest) => `<p class="dz-chg"><strong>HP</strong> <span class="dz-new">${hp}</span>${rest} <span class="dz-was">(was ${was}; Blighted: +half)</span></p>`);
+      changed.push(`HP ${was} → <b>${hp}</b>`); out.hp = hp;
       const i = CR_STEPS.indexOf(String(f.cr));
       if (i >= 0 && i < CR_STEPS.length - 1) {
         const cr = CR_STEPS[i + 1], xp = CR_XP[i + 1];
         html = html.replace(/<p><strong>CR<\/strong> [\d/]+ \(XP [\d,]+;([^<]*)<\/p>/, (all, rest) => `<p class="dz-chg"><strong>CR</strong> <span class="dz-new">${cr}</span> (XP <span class="dz-new">${xp.toLocaleString("en")}</span>;${rest} <span class="dz-was">(was CR ${f.cr}, XP ${f.xp.toLocaleString("en")})</span></p>`);
-        changed.push(`CR ${f.cr} → <b>${cr}</b>`, `XP ${f.xp.toLocaleString("en")} → <b>${xp.toLocaleString("en")}</b> each`); out.cr = cr; out.xp = xp;
+        changed.push(`CR ${f.cr} → <b>${cr}</b>`, `XP ${f.xp.toLocaleString("en")} → <b>${xp.toLocaleString("en")}</b>`); out.cr = cr; out.xp = xp;
       }
     }
     if (dz) {   // the trait, and a reminder under every attack
@@ -1563,7 +1583,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       else html = html.replace('<div class="sb-sec">Actions</div>', (h) => `<div class="sb-sec">Traits</div>${trait}${h}`);
       html = html.replace(/(<p><em><strong>[^<]+<\/strong> (?:Melee|Ranged|Melee or Ranged) Attack Roll:<\/em>[\s\S]*?)<\/p>/g,
         (all, body) => `${body}<span class="dz-hit">+ ${esc(dz.name)}: DC ${dc} Constitution save (once per turn)</span></p>`);
-      added.push(`${kind} rider on its attacks: DC <b>${dc}</b> Constitution save or ${esc(dz.name)} (8 + PB ${nums.pb} + Con ${signed(nums.mods.con ?? 0)})`);
+      added.push(`${kind} on its attacks: DC <b>${dc}</b> Constitution save or ${esc(dz.name)} (8 + PB ${nums.pb} + Con ${signed(nums.mods.con ?? 0)})`);
     }
     if (bl) {   // Aggressive, as a bonus action
       const ba = `<p class="dz-add"><em><strong>Aggressive.</strong></em> The ${esc(base)} moves up to its Speed toward an enemy it can see. <span class="dz-tag">Blighted</span></p>`;
@@ -1576,53 +1596,54 @@ details.lv-sub > summary { color: var(--ink-2); }
       added.push("Aggressive (Bonus Action): moves up to its Speed toward an enemy");
     }
     html = html.replace(/(<div class="sb-name">)([^<]*)(<\/div>)/, (all, a, nm, b) => `${a}<span class="dz-new">${bl ? "Blighted" : "Diseased"}</span> ${nm}${b}`);
-    out.html = html; out.dz = { dz, bl, changed, added };
+    out.html = html; out.dz = { dz, bl, dc, changed, added };
     return out;
   }
-  function dzRow(it, f) {   // the disease picker and the Blighted box, for beasts and monstrosities
-    const base = itemBase(it); if (!dzOk(base.html)) return "";
-    const D = diseases(); if (!D.list.length) return "";
-    const uc = dzUsual(base.name, false), ub = dzUsual(base.name, true);
-    const opt = (d) => `<option value="${esc(d.name)}"${d.name === it.dz ? " selected" : ""}>${esc(d.name)}${d.name === uc || d.name === ub ? " (its usual)" : ""}</option>`;
-    const group = (label, blight) => `<optgroup label="${label}">${D.list.filter((d) => d.blight === blight).map(opt).join("")}</optgroup>`;
-    return `<div class="dz-row"><span class="race-lab">Disease</span>
-      <select data-act="dz" aria-label="${esc(base.name)}, disease it carries"><option value="">None</option>${group("Common diseases", false)}${group("Blight diseases", true)}</select>
-      <label class="great" title="Use the Blighted Creature template (Bestiary, Using This Bestiary)"><input type="checkbox" data-act="bl" ${it.bl ? "checked" : ""}> Blighted</label></div>`;
-  }
-  function dzBox(it, f) {   // what the templates changed, and what the disease does to whoever catches it
+  const unitInfo = (it, j, f) => dzApply(it, f || itemInfo(it), dzUnits(it)[j]);
+  function itemXp(it) { const f = itemInfo(it); return it.hp.reduce((t, _, j) => t + unitInfo(it, j, f).xp, 0); }
+  const dzLabel = (u) => [u.b ? "Blighted" : "", u.d].filter(Boolean).join(" · ") || "Healthy";
+  function dzBox(it, f, who) {   // what the templates changed, and what the disease does to whoever catches it
     if (!f.dz) return "";
     const { dz, bl, changed, added } = f.dz, D = diseases();
-    const head = [bl ? "Blighted" : "Diseased", dz ? esc(dz.name) : ""].filter(Boolean).join(" · ");
-    return `<div class="dz-box"><div class="race-h">${head}<span>Changes are marked in red on the stat block</span></div>
+    return `<div class="dz-box"><div class="race-h">${esc(dzLabel({ b: bl, d: dz ? dz.name : "" }))}<span>${who}</span></div>
       ${changed.length ? `<p><strong>Changed:</strong> ${changed.join(" · ")}</p>` : ""}
       ${added.length ? `<p><strong>Added:</strong> ${added.join(" · ")}</p>` : ""}
       ${dz ? `<p><strong>A character who catches ${esc(dz.name)}:</strong> ${esc(dz.effect)}.</p>
         <p><strong>${dz.blight ? "Blight disease" : "Common disease"} (Constitution save at the end of each Long Rest):</strong> ${esc(dz.blight ? D.rule.blight : D.rule.common)}</p>` : ""}
       <p class="dz-note">Its own saves, AC and attacks don't change: a carrier isn't hindered by its disease. <a href="#bestiary-using-this-bestiary--disease-and-the-blight">Disease and the Blight ›</a></p></div>`;
   }
+  function dzCard(it, f) {   // on the card: one box for each mix of disease and Blight in the group; the stat block marked if they all share one
+    if (!dzOk(f.html)) return { f, html: "" };
+    const us = dzUnits(it), n = it.hp.length, groups = new Map();
+    us.forEach((u, j) => { if (u.d || u.b) { const k = u.d + "|" + u.b; if (!groups.has(k)) groups.set(k, { u, who: [] }); groups.get(k).who.push(j + 1); } });
+    const all = groups.size === 1 && [...groups.values()][0].who.length === n;
+    const hint = `<p class="dz-hint">Disease or Blight: use <b>Disease +</b> on ${n > 1 ? "each creature's row" : "its row"} in the initiative list.${groups.size && !all ? " The stat block below is the plain one; each box says what's added, and for which." : groups.size ? " Changes are marked in red on the stat block." : ""}</p>`;
+    const boxes = [...groups.values()].map(({ u, who }) => dzBox(it, dzApply(it, f, u), n > 1 ? (who.length === n ? `All ${n}` : `${esc(f.name)} ${who.join(", ")}`) : "")).join("");
+    return { f: all ? dzApply(it, f, [...groups.values()][0].u) : f, html: hint + boxes };
+  }
   function card(it, i) {
     const s = sbIndex().byKey[it.k];
     if (s && s.html !== it.snap) it.snap = s.html;   // follow fixes to the book; keep the saved copy if a creature is ever renamed
-    const f = gearInfo(it, itemInfo(it)), n = it.hp.length;
+    const dzc = dzCard(it, gearInfo(it, itemInfo(it))), f = dzc.f, n = it.hp.length, xp = itemXp(it), blMax = it.hp.some((_, j) => maxOf(it, j) !== it.max);
     const greatBox = f.canGreat ? `<label class="great" title="Use the Great Beast template (Bestiary, Chapter One)"><input type="checkbox" data-act="great" ${it.great ? "checked" : ""}> Great beast</label>` : "";
-    return `<section class="enc-card${it.great && f.canGreat ? " is-great" : ""}${f.dz && f.dz.dz ? " is-dz" : ""}${f.dz && f.dz.bl ? " is-bl" : ""}" data-i="${i}">
+    return `<section class="enc-card${it.great && f.canGreat ? " is-great" : ""}" data-i="${i}">
       <div class="enc-head"><h2>${esc(f.name)}</h2>${greatBox}
         <span class="cnt"><button type="button" data-act="dec" aria-label="One fewer ${esc(it.n)}" ${n <= 1 ? "disabled" : ""}>−</button><span>×${n}</span>
         <button type="button" data-act="inc" aria-label="One more ${esc(it.n)}">+</button></span>
         <button type="button" class="btn danger" data-act="remove">Remove</button></div>
-      <p class="enc-meta">${f.found ? `AC ${esc(f.ac)} · Initiative ${esc(f.init)} · CR ${esc(f.cr)} · ${(f.xp * n).toLocaleString("en")} XP · <a href="#${esc(f.sec)}">${esc(f.book)} entry ›</a>${it.great && f.canGreat ? ` · <a href="#bestiary-beasts-of-vvardenfell--great-beasts">Great Beasts ›</a>` : ""}` : "Not found in the books any more; this is the saved copy."}</p>
-      <p class="maxhp"><label>Max HP <input type="number" min="1" data-act="max" value="${it.max}" aria-label="${esc(it.n)}, maximum hit points"></label>
+      <p class="enc-meta">${f.found ? `AC ${esc(f.ac)} · Initiative ${esc(f.init)} · CR ${esc(f.cr)} · ${xp.toLocaleString("en")} XP · <a href="#${esc(f.sec)}">${esc(f.book)} entry ›</a>${it.great && f.canGreat ? ` · <a href="#bestiary-beasts-of-vvardenfell--great-beasts">Great Beasts ›</a>` : ""}` : "Not found in the books any more; this is the saved copy."}</p>
+      <p class="maxhp"><label>Max HP <input type="number" min="1" data-act="max" value="${it.max}" aria-label="${esc(it.n)}, maximum hit points"></label>${blMax ? `<span class="dz-was">Blighted: ${it.max + Math.floor(it.max / 2)}</span>` : ""}
         <button type="button" class="to-ini" data-act="to-ini" data-i="${i}">Damage taken: in the initiative list ↑</button></p>
       ${gearRow(it, f)}
       ${lootBox(it)}
       ${raceable(f.html) ? racePickers(it, f) + raceBox(it, f) : ""}
-      ${dzRow(it, f)}${dzBox(it, f)}
+      ${dzc.html}
       ${f.html}
     </section>`;
   }
   // ---- initiative: each encounter keeps its own rolls, round and turn; the party (E.players) is shared ----
   let rolls = {}, iniConfirm = false;   // recharge rolls for the current turn (not saved), and the "End combat?" question
-  let pick = null, ended = [];   // the open condition picker {id, dur}, and conditions that just ran out (shown for one turn)
+  let pick = null, ended = [], dzPick = null;   // dzPick: the creature whose disease picker is open   // the open condition picker {id, dur}, and conditions that just ran out (shown for one turn)
   function iniOf(enc) {
     const I = enc.ini || (enc.ini = { v: {}, round: 0, turn: null, leg: {}, cond: {} });
     if (!I.cond) I.cond = {};   // saves from before conditions were tracked
@@ -1681,9 +1702,10 @@ details.lv-sub > summary { color: var(--ink-2); }
     for (const p of E.players) { const id = "p:" + p.id; out.push({ id, pc: true, name: p.name, mod: 0, val: I.v[id] ?? null, rech: [], leg: 0 }); }
     enc.items.forEach((it, i) => {   // every creature takes its own turn, and starts on its fixed Initiative score (10 + modifier)
       const f = itemInfo(it), mod = modOf(f.init), extras = sbExtras(f.html), many = it.hp.length > 1, rs = raceable(f.html) ? racesOf(it) : [];
+      const canDz = dzOk(f.html), us = canDz ? dzUnits(it) : [];
       it.hp.forEach((h, j) => {
-        const id = cid(it, j), race = rs[j] || "", kit = race ? raceKit(race, f.html) : null;
-        out.push({ id, pc: false, name: (many ? `${f.name} ${j + 1}` : f.name) + (race ? ` · ${race}` : ""), i, j, hp: h, max: it.max, down: h <= 0, mod, val: I.v[id] ?? 10 + mod, ...extras,
+        const id = cid(it, j), race = rs[j] || "", kit = race ? raceKit(race, f.html) : null, uf = canDz ? dzApply(it, f, us[j]) : f;
+        out.push({ id, pc: false, name: (many ? `${uf.name} ${j + 1}` : uf.name) + (race ? ` · ${race}` : ""), i, j, hp: h, max: maxOf(it, j), canDz, dzu: us[j], dzf: uf.dz, many, down: h <= 0, mod, val: I.v[id] ?? 10 + mod, ...extras,
           race, resist: kit ? kit.resist : [], uses: kit ? kit.uses : [] });
       });
     });
@@ -1765,6 +1787,21 @@ details.lv-sub > summary { color: var(--ink-2); }
             <a class="cp-rules" href="#guide-house-rules--conditions">Full rules in the Player's Guide ›</a></div></div>`;
       return (chips ? `<span class="conds">${chips}</span>` : "") + picker;
     };
+    const dzBits = (x) => {   // a creature's disease and Blight: a chip, and the picker when it's open on it
+      if (x.pc || !x.canDz) return "";
+      const u = x.dzu, id = esc(x.id), D = diseases(), it = enc.items[x.i], base = itemInfo(it).name;
+      const chip = u.d || u.b ? `<span class="conds"><span class="cond dz"><button type="button" class="cond-n" data-act="ini-dz-info" data-id="${id}" title="What it changes">${esc(dzLabel(u))}${x.dzf && x.dzf.dz ? `<small>DC ${x.dzf.dc}</small>` : ""}</button><button type="button" class="cond-b" data-act="ini-dz-x" data-id="${id}" aria-label="Make ${esc(x.name)} healthy">×</button></span></span>` : "";
+      if (!(dzPick === x.id)) return chip;
+      const uc = dzUsual(base, false), ub = dzUsual(base, true);
+      const btn = (d) => `<button type="button" class="cp-c" data-act="ini-dz" data-id="${id}" data-d="${esc(d.name)}" aria-pressed="${u.d === d.name}" title="${esc(d.effect)}">${esc(d.name)}${d.name === uc || d.name === ub ? "<small>its usual</small>" : ""}</button>`;
+      return chip + `<div class="cond-pick dz-pick">
+          <div class="cp-row"><button type="button" class="cp-dur" data-act="ini-bl" data-id="${id}" aria-pressed="${u.b}" title="Bestiary: Blighted Creature">Blighted</button><span class="cp-lab">HP +half, CR one step up, Aggressive bonus action, carries a Blight disease</span></div>
+          <div class="cp-row"><span class="cp-lab">Common diseases</span></div><div class="cp-grid">${D.list.filter((d) => !d.blight).map(btn).join("")}</div>
+          <div class="cp-row"><span class="cp-lab">Blight diseases</span></div><div class="cp-grid">${D.list.filter((d) => d.blight).map(btn).join("")}</div>
+          <div class="cp-row">${x.many ? `<button type="button" class="btn" data-act="ini-dz-all" data-id="${id}" title="Give every ${esc(base)} in this fight the same disease and Blight">Same for every ${esc(base.toLowerCase())}</button>` : ""}<button type="button" class="btn go" data-act="ini-dz-pick" data-id="${id}">Done</button>
+            <a class="cp-rules" href="#bestiary-using-this-bestiary--disease-and-the-blight">Disease and the Blight ›</a></div></div>`;
+    };
+    const dzBtn = (x) => x.canDz ? `<button type="button" class="btn cond-add" data-act="ini-dz-pick" data-id="${esc(x.id)}" aria-expanded="${dzPick === x.id}" title="Give it a disease, or make it Blighted">Disease +</button>` : "";
     const condBtn = (x) => `<button type="button" class="btn cond-add" data-act="ini-pick" data-id="${esc(x.id)}" aria-expanded="${!!(pick && pick.id === x.id)}" title="Add or remove conditions">Conditions +</button>`;
     const row = (x) => {
       const cls = ["ini-row", x.pc ? "pc" : "", on && x.id === I.turn ? "cur" : "", !x.pc && x.down ? "down" : ""].filter(Boolean).join(" ");
@@ -1780,7 +1817,7 @@ details.lv-sub > summary { color: var(--ink-2); }
         return `<button type="button" class="race-use${left ? "" : " used"}" data-act="ini-ruse" data-id="${esc(x.id)}" data-u="${esc(u)}" aria-pressed="${!left}" title="${left ? `Tap when ${esc(x.name)} uses it` : "Used. Tap to get it back"}">${esc(u)}${n > 1 ? ` ${left}/${n}` : ""}</button>`; }).join("")}</span>` : "";
       return `<li class="${cls}" data-id="${esc(x.id)}">${val}<button type="button" class="ini-name" data-act="ini-go" data-i="${x.i}" data-j="${x.j}" title="Show its stat block">${iniLabel(x)}</button>
         <span class="ini-tag">Init ${signed(x.mod)}</span>${hp}${x.leg && on ? `<span class="ini-leg">Legendary ${I.leg[x.id] ?? x.leg}/${x.leg}</span>` : ""}${race}
-        ${condBtn(x)}<button type="button" class="btn" data-act="ini-roll" data-id="${esc(x.id)}" title="Roll d20 ${signed(x.mod)}">Roll</button>${conds(x)}</li>`;
+        ${condBtn(x)}${dzBtn(x)}<button type="button" class="btn" data-act="ini-roll" data-id="${esc(x.id)}" title="Roll d20 ${signed(x.mod)}">Roll</button>${dzBits(x)}${conds(x)}</li>`;
     };
     const hint = !E.players.length ? "Add your players below, then type their rolls. Every creature takes its own turn: it starts on its fixed Initiative score, or roll for each one. Players win ties."
       : !on ? "Type each player's roll. Every creature takes its own turn, on its fixed score unless you roll for it. Players win ties." : "";
@@ -1884,7 +1921,7 @@ details.lv-sub > summary { color: var(--ink-2); }
     else if (act === "ini-back") step(enc, -1);
     else if (act === "ini-end") iniConfirm = true;
     else if (act === "ini-no") iniConfirm = false;
-    else if (act === "ini-end-yes") { enc.ini = null; iniConfirm = false; rolls = {}; pick = null; ended = []; }
+    else if (act === "ini-end-yes") { enc.ini = null; iniConfirm = false; rolls = {}; pick = null; dzPick = null; ended = []; }
     else if (act === "ini-roll-all") iniEntries(enc).forEach((x) => { if (!x.pc) I.v[x.id] = die(20) + x.mod; });
     else if (act === "ini-fixed") iniEntries(enc).forEach((x) => { if (!x.pc) delete I.v[x.id]; });
     else if (act === "ini-roll") { const x = find(); if (x) I.v[id] = die(20) + x.mod; }
@@ -1898,6 +1935,24 @@ details.lv-sub > summary { color: var(--ink-2); }
     else if (act === "ini-go") { const c = page.querySelector(`.enc-card[data-i="${b.dataset.i}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     else if (act === "ini-addp") { addPlayer(enc); return; }
     else if (act === "ini-pick") pick = pick && pick.id === id ? null : { id, dur: 0 };
+    else if (act === "ini-dz-pick") dzPick = dzPick === id ? null : id;
+    else if (act.startsWith("ini-dz") || act === "ini-bl") {   // one creature's disease and Blight; the card and the XP follow
+      const x = find(); if (!x || !x.canDz) return;
+      const it = enc.items[x.i], u = Object.assign({}, x.dzu), D = diseases(), base = itemInfo(it).name, cur = u.d && D.byName[u.d];
+      if (act === "ini-dz-info") {
+        const f = x.dzf; if (!f) return;
+        toast(`<b>${esc(x.name)}.</b> ${[...f.changed, ...f.added].join(". ")}.${f.dz ? ` A character who catches ${esc(f.dz.name)}: ${esc(f.dz.effect)}.` : ""}`); return;
+      }
+      if (act === "ini-dz") u.d = u.d === b.dataset.d ? "" : b.dataset.d;
+      else if (act === "ini-dz-x") { u.d = ""; u.b = false; if (dzPick === id) dzPick = null; }
+      else if (act === "ini-bl") {   // a blighted creature carries a Blight disease; a healthy one goes back to its usual common disease, if it had a Blight one
+        u.b = !u.b;
+        if (u.b && !(cur && cur.blight)) u.d = dzUsual(base, true) || (D.list.find((d) => d.blight) || {}).name || "";
+        else if (!u.b && cur && cur.blight) u.d = dzUsual(base, false) || "";
+      }
+      if (act === "ini-dz-all") it.hp.forEach((_, j) => setUnit(it, j, u)); else setUnit(it, x.j, u);
+      saveE(); drawEnc(); return;
+    }
     else if (act === "ini-dur") { if (pick) pick.dur = +b.dataset.d; }
     else if (act === "ini-cond") {   // the picker's buttons switch a condition on or off (Exhaustion: one more level)
       const k = b.dataset.k, x = find(), has = (I.cond[id] || []).some((c) => c.k === k);
@@ -1982,16 +2037,16 @@ details.lv-sub > summary { color: var(--ink-2); }
     // the box shows the damage taken so far: a number adds that much damage, −3 heals 3, =20 sets the total.
     // Damage isn't capped at max HP, so the total the players see never gives the creature's hit points away.
     if (input._done === input.value) return;   // already applied: the redraw that follows Enter commits the box again
-    const v = input.value.trim().replace(/[−–]/g, "-").replace(/\s/g, ""), old = it.hp[j], had = it.max - old;
+    const v = input.value.trim().replace(/[−–]/g, "-").replace(/\s/g, ""), old = it.hp[j], mx = maxOf(it, j), had = mx - old;
     let d = had;
     if (/^=\d+$/.test(v)) d = parseInt(v.slice(1), 10);
     else if (/^[+-]?\d+$/.test(v)) d = had + parseInt(v, 10);
     d = Math.max(0, d);
-    const h = it.max - d;
+    const h = mx - d;
     it.hp[j] = h; input.value = d; input._done = input.value;
     const id = cid(it, j), cs = iniOf(enc).cond[id] || [];
     if (h < old && cs.some((c) => c.k === "Concentrating")) {   // 2024: DC 10 or half the damage, whichever is higher, up to 30
-      const who = itemInfo(it).name + (it.hp.length > 1 ? ` ${j + 1}` : "");
+      const who = unitInfo(it, j).name + (it.hp.length > 1 ? ` ${j + 1}` : "");
       if (h <= 0) { dropCond(enc, id, "Concentrating"); toast(`${esc(who)} is down, so their Concentration ends.`); }
       else toast(`<b>${esc(who)} is concentrating:</b> Constitution saving throw, DC ${Math.min(30, Math.max(10, Math.floor((old - h) / 2)))}.`);
     }
@@ -2012,13 +2067,13 @@ details.lv-sub > summary { color: var(--ink-2); }
     if (!enc) return;
     if (act.startsWith("ini-")) { iniAct(enc, act, b); return; }
     if (act === "board") { boardOn = true; drawBoard(); return; }
-    if (act === "reset") enc.items.forEach((x) => { x.hp = x.hp.map(() => x.max); });
+    if (act === "reset") enc.items.forEach((x) => { x.hp = x.hp.map((_, j) => maxOf(x, j)); });
     else if (act === "clear" || act === "delete") { confirming = act; }
     else if (act === "no") confirming = null;
     else if (act === "clear-yes") { enc.items = []; enc.ini = null; confirming = null; }
     else if (act === "delete-yes") { E.list = E.list.filter((x) => x !== enc); E.cur = E.list.length ? E.list[E.list.length - 1].id : null; confirming = null; }
     else if (act === "inc" && it) { it.hp.push(it.max); if (it.race) it.race.length = it.hp.length; }
-    else if (act === "dec" && it && it.hp.length > 1) { iniForget(enc, cid(it, it.hp.length - 1)); it.hp.pop(); if (it.race) it.race.length = it.hp.length; }   // the last one leaves
+    else if (act === "dec" && it && it.hp.length > 1) { iniForget(enc, cid(it, it.hp.length - 1)); it.hp.pop(); if (it.race) it.race.length = it.hp.length; if (it.dzs) { it.dzs.length = it.hp.length; if (!it.dzs.some(Boolean)) delete it.dzs; } }   // the last one leaves
     else if (act === "to-ini" && it) {   // from a card up to its creatures' rows in the initiative list
       const r = page.querySelector(`#iniList .ini-hpv[data-i="${card.dataset.i}"]`); if (r) r.closest("li").scrollIntoView({ behavior: "smooth", block: "center" }); return;
     }
@@ -2041,22 +2096,8 @@ details.lv-sub > summary { color: var(--ink-2); }
     if (t.matches(".ini-hpv")) applyHp(t);
     else if (t.matches(".ini-val")) setIni(t, enc);
     else if (t.dataset.act === "great") {  // switch to or from the great beast version, keeping the damage each creature has taken
-      const it = enc.items[+t.closest(".enc-card").dataset.i], oldMax = it.max;
-      it.great = t.checked;
-      const newMax = itemInfo(it).hp;
-      it.hp = it.hp.map((h) => newMax - (oldMax - h)); it.max = newMax; saveE(); drawEnc();
-    } else if (t.dataset.act === "dz") {   // the disease this group carries
       const it = enc.items[+t.closest(".enc-card").dataset.i];
-      if (t.value) it.dz = t.value; else delete it.dz;
-      saveE(); drawEnc();
-    } else if (t.dataset.act === "bl") {   // blighted or not: HP and CR change, keeping the damage each creature has taken
-      const it = enc.items[+t.closest(".enc-card").dataset.i], oldMax = it.max, name = itemBase(it).name, D = diseases(), cur = it.dz && D.byName[it.dz];
-      it.bl = t.checked; if (!it.bl) delete it.bl;
-      if (it.bl && !(cur && cur.blight)) it.dz = dzUsual(name, true) || (D.list.find((d) => d.blight) || {}).name;   // a blighted creature carries a Blight disease
-      else if (!it.bl && cur && cur.blight) { const c = dzUsual(name, false); if (c) it.dz = c; else delete it.dz; }
-      if (!it.dz) delete it.dz;
-      const newMax = itemInfo(it).hp;
-      it.hp = it.hp.map((h) => newMax - (oldMax - h)); it.max = newMax; saveE(); drawEnc();
+      rebase(it, () => { it.great = t.checked; it.max = itemInfo(it).hp; }); saveE(); drawEnc();
     } else if (t.dataset.act === "race" || t.dataset.act === "race-all") {   // one creature's race, or the whole group's
       const it = enc.items[+t.closest(".enc-card").dataset.i];
       if (t.dataset.act === "race-all" && t.value === "-") return;
@@ -2066,7 +2107,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       saveE(); drawEnc();
     } else if (t.dataset.act === "max") {
       const it = enc.items[+t.closest(".enc-card").dataset.i], v = Math.max(1, parseInt(t.value, 10) || it.max);
-      it.hp = it.hp.map((h) => v - (it.max - h)); it.max = v; saveE(); drawEnc();   // the damage taken stays the same
+      rebase(it, () => { it.max = v; }); saveE(); drawEnc();   // the damage taken stays the same
     } else if (t.id === "encSize" || t.id === "encLevel") {
       E.party = { size: +$("#encSize").value || 4, level: +$("#encLevel").value || 1 }; saveE();
       $("#encSum").innerHTML = difficulty(enc); if (panelTab() === "rules") scrRedraw();
