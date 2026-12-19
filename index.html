@@ -494,6 +494,11 @@ iframe.papers { display: block; box-sizing: border-box; width: 100%; height: 80v
 button.ini-name { cursor: pointer; color: var(--red); }
 button.ini-name:hover { text-decoration: underline; }
 .ini-tag { font-family: var(--f-sc); font-size: 0.75rem; color: var(--gold); }
+.ini-kind { font-family: var(--f-sc); font-size: 0.72rem; color: var(--ink-2); }
+.ini-note { flex: 1 0 100%; margin: 0; font-style: italic; font-size: 0.86rem; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (min-width: 600px) { .ini-note { padding-left: 3.5rem; box-sizing: border-box; } }
+.nt-name { flex: 1 1 12rem; min-width: 0; box-sizing: border-box; padding: 0.25rem 0.5rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); color: var(--ink); font: inherit; }
+.nt-note { width: 100%; box-sizing: border-box; min-height: 3.2rem; padding: 0.3rem 0.5rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.9rem; resize: vertical; }
 .ini-st { font-size: 0.82rem; color: var(--ink-2); }
 .ini-hp { display: inline-flex; align-items: center; gap: 0.3rem; border: 1px solid var(--rule); border-radius: 6px; padding: 0.1rem 0.4rem; background: var(--paper-3);
   font-variant-numeric: tabular-nums; }
@@ -1553,6 +1558,10 @@ details.lv-sub > summary { color: var(--ink-2); }
     const old = it.hp.map((_, j) => maxOf(it, j)); change();
     it.hp = it.hp.map((h, j) => maxOf(it, j) - (old[j] - h));
   }
+  function setNote(it, j, nm, note) {   // a creature's own name (for an NPC) and notes; empty lists aren't kept
+    const put = (k, v) => { const a = it[k] || []; a.length = Math.max(a.length, it.hp.length); a[j] = v.trim() || null; if (a.some(Boolean)) it[k] = [...a].slice(0, it.hp.length).map((y) => y || null); else delete it[k]; };
+    put("nm", nm); put("note", note);
+  }
   function setUnit(it, j, u) {
     rebase(it, () => {
       const us = dzUnits(it); us[j] = { d: u.d || "", b: !!u.b };
@@ -1643,7 +1652,7 @@ details.lv-sub > summary { color: var(--ink-2); }
   }
   // ---- initiative: each encounter keeps its own rolls, round and turn; the party (E.players) is shared ----
   let rolls = {}, iniConfirm = false;   // recharge rolls for the current turn (not saved), and the "End combat?" question
-  let pick = null, ended = [], dzPick = null;   // dzPick: the creature whose disease picker is open   // the open condition picker {id, dur}, and conditions that just ran out (shown for one turn)
+  let pick = null, ended = [], dzPick = null, notePick = null;   // notePick: the creature whose name and note boxes are open   // dzPick: the creature whose disease picker is open   // the open condition picker {id, dur}, and conditions that just ran out (shown for one turn)
   function iniOf(enc) {
     const I = enc.ini || (enc.ini = { v: {}, round: 0, turn: null, leg: {}, cond: {} });
     if (!I.cond) I.cond = {};   // saves from before conditions were tracked
@@ -1705,7 +1714,8 @@ details.lv-sub > summary { color: var(--ink-2); }
       const canDz = dzOk(f.html), us = canDz ? dzUnits(it) : [];
       it.hp.forEach((h, j) => {
         const id = cid(it, j), race = rs[j] || "", kit = race ? raceKit(race, f.html) : null, uf = canDz ? dzApply(it, f, us[j]) : f;
-        out.push({ id, pc: false, name: (many ? `${uf.name} ${j + 1}` : uf.name) + (race ? ` · ${race}` : ""), i, j, hp: h, max: maxOf(it, j), canDz, dzu: us[j], dzf: uf.dz, many, down: h <= 0, mod, val: I.v[id] ?? 10 + mod, ...extras,
+        const kind = (many ? `${uf.name} ${j + 1}` : uf.name) + (race ? ` · ${race}` : ""), nm = ((it.nm || [])[j] || "").trim();
+        out.push({ id, pc: false, name: nm || kind, kind: nm ? kind : "", note: (it.note || [])[j] || "", i, j, hp: h, max: maxOf(it, j), canDz, dzu: us[j], dzf: uf.dz, many, down: h <= 0, mod, val: I.v[id] ?? 10 + mod, ...extras,
           race, resist: kit ? kit.resist : [], uses: kit ? kit.uses : [] });
       });
     });
@@ -1758,6 +1768,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       return `<b>${esc(r.name)}</b> (Recharge ${esc(r.label)}) ${v ? `<span class="res">rolled ${v}: ${v >= r.min ? "ready" : "not yet"}</span>`
         : `<button type="button" class="btn" data-act="ini-rech" data-id="${esc(cur.id)}" data-name="${esc(r.name)}">Roll d6</button>`}`; }).join(" · ")}</p>`;
     for (const t of ended) rem += `<p class="ended">${esc(t)}</p>`;
+    if (cur && cur.note) rem += `<p class="cond-rem"><b>${esc(cur.name)}</b>: ${esc(cur.note)}</p>`;
     if (cur) for (const c of I.cond[cur.id] || []) rem += `<p class="cond-rem"><b>${esc(condName(c))}</b>${c.r ? ` (${c.r} round${c.r > 1 ? "s" : ""} left)` : ""}: ${esc(condText(c))}</p>`;
     for (const x of list) if (x.leg && !x.down && x !== cur) {
       const left = I.leg[x.id] ?? x.leg;
@@ -1801,6 +1812,15 @@ details.lv-sub > summary { color: var(--ink-2); }
           <div class="cp-row">${x.many ? `<button type="button" class="btn" data-act="ini-dz-all" data-id="${id}" title="Give every ${esc(base)} in this fight the same disease and Blight">Same for every ${esc(base.toLowerCase())}</button>` : ""}<button type="button" class="btn go" data-act="ini-dz-pick" data-id="${id}">Done</button>
             <a class="cp-rules" href="#bestiary-using-this-bestiary--disease-and-the-blight">Disease and the Blight ›</a></div></div>`;
     };
+    const noteBtn = (x) => `<button type="button" class="btn cond-add" data-act="ini-note" data-id="${esc(x.id)}" aria-expanded="${notePick === x.id}" title="Give it a name (for an NPC) or a note">${x.kind || x.note ? "Note ✎" : "Note +"}</button>`;
+    const noteBits = (x) => {   // the note under the row, or the name and note boxes while they're open
+      if (notePick !== x.id) return x.note ? `<p class="ini-note">${esc(x.note)}</p>` : "";
+      const id = esc(x.id), nm = x.kind ? x.name : "", base = x.kind || x.name;
+      return `<div class="cond-pick note-pick">
+          <div class="cp-row"><span class="cp-lab">Name</span><input class="nt-name" data-id="${id}" maxlength="40" value="${esc(nm)}" placeholder="e.g. Drathas Nerus (shown instead of ${esc(base)})" aria-label="${esc(base)}, name"></div>
+          <textarea class="nt-note" data-id="${id}" maxlength="600" rows="2" placeholder="Notes: who they are, what they want, what they carry…" aria-label="${esc(base)}, notes">${esc(x.note)}</textarea>
+          <div class="cp-row"><button type="button" class="btn go" data-act="ini-note" data-id="${id}">Done</button><button type="button" class="btn danger" data-act="ini-note-clear" data-id="${id}">Clear name and note</button></div></div>`;
+    };
     const dzBtn = (x) => x.canDz ? `<button type="button" class="btn cond-add" data-act="ini-dz-pick" data-id="${esc(x.id)}" aria-expanded="${dzPick === x.id}" title="Give it a disease, or make it Blighted">Disease +</button>` : "";
     const condBtn = (x) => `<button type="button" class="btn cond-add" data-act="ini-pick" data-id="${esc(x.id)}" aria-expanded="${!!(pick && pick.id === x.id)}" title="Add or remove conditions">Conditions +</button>`;
     const row = (x) => {
@@ -1815,9 +1835,9 @@ details.lv-sub > summary { color: var(--ink-2); }
       const race = x.race ? `<span class="ini-race">${x.resist.length ? `<span class="rz" title="${esc(x.race)}: Resistance to ${esc(x.resist.join(" and "))}">Resists ${esc(x.resist.join(", ").toLowerCase())}</span>` : ""}${x.uses.map(([u, n]) => {
         const left = n - (used[u] || 0);
         return `<button type="button" class="race-use${left ? "" : " used"}" data-act="ini-ruse" data-id="${esc(x.id)}" data-u="${esc(u)}" aria-pressed="${!left}" title="${left ? `Tap when ${esc(x.name)} uses it` : "Used. Tap to get it back"}">${esc(u)}${n > 1 ? ` ${left}/${n}` : ""}</button>`; }).join("")}</span>` : "";
-      return `<li class="${cls}" data-id="${esc(x.id)}">${val}<button type="button" class="ini-name" data-act="ini-go" data-i="${x.i}" data-j="${x.j}" title="Show its stat block">${iniLabel(x)}</button>
+      return `<li class="${cls}" data-id="${esc(x.id)}">${val}<button type="button" class="ini-name" data-act="ini-go" data-i="${x.i}" data-j="${x.j}" title="Show its stat block">${iniLabel(x)}${x.kind ? ` <span class="ini-kind">${esc(x.kind)}</span>` : ""}</button>
         <span class="ini-tag">Init ${signed(x.mod)}</span>${hp}${x.leg && on ? `<span class="ini-leg">Legendary ${I.leg[x.id] ?? x.leg}/${x.leg}</span>` : ""}${race}
-        ${condBtn(x)}${dzBtn(x)}<button type="button" class="btn" data-act="ini-roll" data-id="${esc(x.id)}" title="Roll d20 ${signed(x.mod)}">Roll</button>${dzBits(x)}${conds(x)}</li>`;
+        ${condBtn(x)}${dzBtn(x)}${noteBtn(x)}<button type="button" class="btn" data-act="ini-roll" data-id="${esc(x.id)}" title="Roll d20 ${signed(x.mod)}">Roll</button>${noteBits(x)}${dzBits(x)}${conds(x)}</li>`;
     };
     const hint = !E.players.length ? "Add your players below, then type their rolls. Every creature takes its own turn: it starts on its fixed Initiative score, or roll for each one. Players win ties."
       : !on ? "Type each player's roll. Every creature takes its own turn, on its fixed score unless you roll for it. Players win ties." : "";
@@ -1921,7 +1941,7 @@ details.lv-sub > summary { color: var(--ink-2); }
     else if (act === "ini-back") step(enc, -1);
     else if (act === "ini-end") iniConfirm = true;
     else if (act === "ini-no") iniConfirm = false;
-    else if (act === "ini-end-yes") { enc.ini = null; iniConfirm = false; rolls = {}; pick = null; dzPick = null; ended = []; }
+    else if (act === "ini-end-yes") { enc.ini = null; iniConfirm = false; rolls = {}; pick = null; dzPick = null; notePick = null; ended = []; }
     else if (act === "ini-roll-all") iniEntries(enc).forEach((x) => { if (!x.pc) I.v[x.id] = die(20) + x.mod; });
     else if (act === "ini-fixed") iniEntries(enc).forEach((x) => { if (!x.pc) delete I.v[x.id]; });
     else if (act === "ini-roll") { const x = find(); if (x) I.v[id] = die(20) + x.mod; }
@@ -1936,6 +1956,13 @@ details.lv-sub > summary { color: var(--ink-2); }
     else if (act === "ini-addp") { addPlayer(enc); return; }
     else if (act === "ini-pick") pick = pick && pick.id === id ? null : { id, dur: 0 };
     else if (act === "ini-dz-pick") dzPick = dzPick === id ? null : id;
+    else if (act === "ini-note" || act === "ini-note-clear") {   // open or close the name and note boxes (closing keeps what's typed)
+      const x = find(); if (!x || x.pc) return;
+      const row = b.closest("li"), it = enc.items[x.i];
+      if (act === "ini-note-clear") setNote(it, x.j, "", "");
+      else if (notePick === id && row) setNote(it, x.j, (row.querySelector(".nt-name") || {}).value || "", (row.querySelector(".nt-note") || {}).value || "");
+      notePick = act === "ini-note" && notePick !== id ? id : null;
+    }
     else if (act.startsWith("ini-dz") || act === "ini-bl") {   // one creature's disease and Blight; the card and the XP follow
       const x = find(); if (!x || !x.canDz) return;
       const it = enc.items[x.i], u = Object.assign({}, x.dzu), D = diseases(), base = itemInfo(it).name, cur = u.d && D.byName[u.d];
@@ -2073,7 +2100,7 @@ details.lv-sub > summary { color: var(--ink-2); }
     else if (act === "clear-yes") { enc.items = []; enc.ini = null; confirming = null; }
     else if (act === "delete-yes") { E.list = E.list.filter((x) => x !== enc); E.cur = E.list.length ? E.list[E.list.length - 1].id : null; confirming = null; }
     else if (act === "inc" && it) { it.hp.push(it.max); if (it.race) it.race.length = it.hp.length; }
-    else if (act === "dec" && it && it.hp.length > 1) { iniForget(enc, cid(it, it.hp.length - 1)); it.hp.pop(); if (it.race) it.race.length = it.hp.length; if (it.dzs) { it.dzs.length = it.hp.length; if (!it.dzs.some(Boolean)) delete it.dzs; } }   // the last one leaves
+    else if (act === "dec" && it && it.hp.length > 1) { iniForget(enc, cid(it, it.hp.length - 1)); it.hp.pop(); if (it.race) it.race.length = it.hp.length; if (it.dzs) { it.dzs.length = it.hp.length; if (!it.dzs.some(Boolean)) delete it.dzs; } for (const k of ["nm", "note"]) if (it[k]) { it[k].length = Math.min(it[k].length, it.hp.length); if (!it[k].some(Boolean)) delete it[k]; } }   // the last one leaves
     else if (act === "to-ini" && it) {   // from a card up to its creatures' rows in the initiative list
       const r = page.querySelector(`#iniList .ini-hpv[data-i="${card.dataset.i}"]`); if (r) r.closest("li").scrollIntoView({ behavior: "smooth", block: "center" }); return;
     }
@@ -2094,6 +2121,10 @@ details.lv-sub > summary { color: var(--ink-2); }
     if (!page.classList.contains("encw")) return;
     const t = e.target, enc = curEnc(); if (!enc || !t.isConnected) return;
     if (t.matches(".ini-hpv")) applyHp(t);
+    else if (t.matches(".nt-name, .nt-note")) {
+      const x = iniEntries(enc).find((y) => y.id === t.dataset.id), row = t.closest("li"); if (!x || !row) return;
+      setNote(enc.items[x.i], x.j, row.querySelector(".nt-name").value, row.querySelector(".nt-note").value); saveE();
+    }
     else if (t.matches(".ini-val")) setIni(t, enc);
     else if (t.dataset.act === "great") {  // switch to or from the great beast version, keeping the damage each creature has taken
       const it = enc.items[+t.closest(".enc-card").dataset.i];
@@ -2122,6 +2153,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       const next = [...page.querySelectorAll(".ini-row.pc .ini-val")].find((x) => !x.value); if (next) next.focus();
     }
     else if (t.id === "iniAdd") { e.preventDefault(); addPlayer(enc); }
+    else if (t.matches(".nt-name")) { e.preventDefault(); const d = t.closest("li").querySelector('[data-act="ini-note"]'); if (d) d.click(); }
     else if (t.id === "syncToken") { e.preventDefault(); syncAct("sync-connect"); }
     else if (t.matches(".cp-own") && enc) { e.preventDefault(); const add = t.parentElement.querySelector('[data-act="ini-own"]'); if (add) add.click(); }
     else if (t.id === "encFind") { e.preventDefault(); const first = findCreatures(t.value)[0]; if (first) addFromSearch(first.key); }
