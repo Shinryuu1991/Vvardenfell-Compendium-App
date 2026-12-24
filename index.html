@@ -742,6 +742,10 @@ button.ini-name:hover { text-decoration: underline; }
 .encw :is(.gear-one, .gear-sh, .great, .maxhp, .race-row, .race-one, .gear-reset) { font-family: var(--f-body); font-size: 0.88rem; }
 .encw .great { border: 0; background: none; padding: 0; color: var(--ink); }
 .encw .loot { margin: 0 0 0.6rem; align-items: center; }
+.encw .bk-notes { margin: 0 0 0.6rem; display: grid; gap: 0.35rem; font-size: 0.92rem; line-height: 1.4; }
+.encw .bk-notes div { display: flex; gap: 0.6rem; }
+.encw .bk-notes dt { flex: none; width: 3.2rem; font-size: 0.85rem; line-height: 1.5; color: var(--ink-2); }
+.encw .bk-notes dd { margin: 0; min-width: 0; }
 .encw .loot .race-lab { padding: 0; }
 .encw :is(.race-box, .dz-box) { border: var(--line); border-radius: var(--r); background: var(--paper); margin: 0 0 0.6rem; padding: 0.45rem 0.7rem; }
 .encw .race-h span { font-family: var(--f-body); font-size: 0.85rem; }
@@ -1368,12 +1372,16 @@ nav.books ol.secs li.here > a { box-shadow: inset 3px 0 0 var(--accent); }
     for (const c of chapters) {
       if (c.tool || !c.h || !c.h.includes('class="statblock"')) continue;
       tpl.innerHTML = c.h;
-      let sec = c.id;
-      for (const el of tpl.content.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], .statblock")) {
-        if (!el.classList.contains("statblock")) { sec = el.id; continue; }
+      let sec = c.id, notes = {};   // notes: the entry's Tactics, Found and Drops, shared by every stat block under its heading
+      for (const el of tpl.content.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], .statblock, p > strong:first-child")) {
+        if (el.tagName === "STRONG") {
+          const m = !el.closest(".statblock") && /^(Tactics|Found|Drops)\.$/.exec(el.textContent.trim()); if (!m) continue;
+          const p = el.parentNode.cloneNode(true); p.firstElementChild.remove(); notes[m[1]] = p.innerHTML.trim(); continue;
+        }
+        if (!el.classList.contains("statblock")) { sec = el.id; notes = {}; continue; }
         const nameEl = el.querySelector(".sb-name"); if (!nameEl) continue;
         const name = nameEl.textContent.trim(), key = `${c.book.key}|${name}`;
-        const e = { key, name, nname: norm(name), book: c.book.short, sec, html: el.outerHTML, ...sbInfo(el.outerHTML) };
+        const e = { key, name, nname: norm(name), book: c.book.short, sec, notes, html: el.outerHTML, ...sbInfo(el.outerHTML) };
         if (!SB.byKey[key]) { SB.list.push(e); SB.byKey[key] = e; }
       }
     }
@@ -1881,6 +1889,10 @@ nav.books ol.secs li.here > a { box-shadow: inset 3px 0 0 var(--accent); }
   }
   const cardOpen = new Set(), setupOpen = new Set();   // stat blocks opened, and their set-up boxes (by creature key), while the page is open
   let autoCard = null;   // the one opened because it's that creature's turn
+  function bookNotes(s) {   // on the card: how it fights, where it lives and what it drops, straight from its entry in the book
+    const rows = s ? ["Tactics", "Found", "Drops"].filter((k) => s.notes[k]) : [];
+    return rows.length ? `<dl class="bk-notes">${rows.map((k) => `<div><dt>${k}</dt><dd>${s.notes[k]}</dd></div>`).join("")}</dl>` : "";
+  }
   function card(it, i) {
     const s = sbIndex().byKey[it.k];
     if (s && s.html !== it.snap) it.snap = s.html;   // follow fixes to the book; keep the saved copy if a creature is ever renamed
@@ -1901,6 +1913,7 @@ nav.books ol.secs li.here > a { box-shadow: inset 3px 0 0 var(--accent); }
         ${people ? racePickers(it, f) : ""}
         ${dzc.hint}
         <div><button type="button" class="btn danger" data-act="remove">Remove from the encounter</button></div></div>
+      ${bookNotes(s)}
       ${lootBox(it)}
       ${people ? raceBox(it, f) : ""}
       ${dzc.html}
