@@ -580,6 +580,227 @@ button.ini-name:hover { text-decoration: underline; }
   .enc-card { scroll-margin-top: 10rem; }
 }
 
+/* ==== The DM screen's one look ====
+   One box, one button, one label, one chip and one fold, used everywhere on the screen. Red means "now", "danger" or the main
+   button; brown means "selected"; everything else is quiet. Kept together here, after the older rules it tidies up. */
+.encw { --line: 1px solid var(--rule); --r: 6px; --ctl: 2.1rem; }
+.encw .scr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; margin: 0 0 0.8rem; }
+.encw .scr-top h1 { font-family: var(--f-head); font-weight: 400; color: var(--brown); font-size: 1.75rem; line-height: 1.1; margin: 0; }
+.encw .scr-mode { margin: 0; border-radius: var(--r); }
+.encw .sync { margin: 0 0 0 auto; }
+.encw .sync:empty { display: none; }
+.encw .sync:has(.sync-panel) { flex: 1 0 100%; }
+/* buttons and boxes to type in */
+.encw .btn, .encw .scr-mode button { font-family: var(--f-body); font-size: 0.9rem; line-height: 1.2; letter-spacing: 0; min-height: var(--ctl); box-sizing: border-box; padding: 0.25rem 0.7rem; }
+.encw .btn { border: var(--line); border-radius: var(--r); background: var(--paper); color: var(--brown); }
+.encw .btn:hover:not(:disabled) { border-color: var(--brown); }
+.encw .btn:disabled { opacity: 0.45; }
+.encw .btn.go { background: var(--red); border-color: var(--red); color: var(--paper); }
+.encw .btn.danger { color: var(--red); }
+.encw .btn[aria-expanded="true"], .encw .btn[aria-pressed="true"] { background: var(--wash); border-color: var(--brown); color: var(--brown); }
+.encw :is(input:not([type="checkbox"]), select, textarea) { font-family: var(--f-body); font-size: 0.95rem; color: var(--ink); background: var(--paper); border: var(--line); border-radius: var(--r); min-height: var(--ctl); box-sizing: border-box; padding: 0.2rem 0.5rem; }
+.encw input[type="checkbox"] { accent-color: var(--brown); width: 1.05rem; height: 1.05rem; margin: 0; flex: none; }
+/* small labels */
+.encw :is(.cp-lab, .race-lab, .clk-lab, .clk-fedl, .scr-row label, .scr-carry-in label, .pl-dl dt, .cu-w, .cu-f, .race-one span, .pl-role, .pl-at, .scr-npc em, .scr-npc-h span, .cu-dream em) { font-family: var(--f-body); font-size: 0.85rem; color: var(--ink-2); letter-spacing: 0; }
+.encw .scr-row label, .encw .scr-carry-in label { color: var(--ink-2); }
+.encw .race-lab { flex: none; width: 3.2rem; }
+/* boxes, and the headings inside them */
+.encw :is(.clk, .ini, .cards, .scr-side, .enc-menu, .pl-nav) { border: var(--line); border-radius: 8px; background: var(--paper-3); }
+.encw :is(.ini-head h2, .cards-h) { flex: 1 1 auto; margin: 0; padding: 0; border: 0; font-family: var(--f-head); font-weight: 400; color: var(--brown); font-size: 1.2rem; line-height: 1.2; }
+/* folds: the same arrow everywhere */
+.encw :is(.scr-rules, .pl-stock, .how) summary, .encw .pl-stock summary { list-style: none; cursor: pointer; }
+.encw summary::-webkit-details-marker { display: none; }
+.encw :is(.scr-rules, .pl-stock, .how) summary::before, .encw .card-t::before { content: "▸"; display: inline-block; color: var(--gold); font-size: 0.85em; margin-right: 0.45rem; transition: transform 0.15s; }
+.encw :is(.scr-rules details[open], .pl-stock[open], .how[open]) > summary::before, .encw .card-t[aria-expanded="true"]::before { transform: rotate(90deg); }
+
+/* the day, across the top */
+.encw .clk { display: block; padding: 0.55rem 0.8rem; margin: 0 0 1rem; }
+.clk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.6rem; }
+.clk-day { display: flex; align-items: center; gap: 0.75rem; flex: 1 1 17rem; min-width: 0; }
+.encw .clk-wheel { width: 3.4rem; height: 3.4rem; }
+.encw .clk-wheel text { display: none; }
+.encw .clk.open .clk-wheel { width: 7rem; height: 7rem; }
+.encw .clk.open .clk-wheel text { display: block; font-family: var(--f-body); }
+.encw .clk-date b { font-size: 1.25rem; line-height: 1.2; }
+.encw .clk-date span, .encw .clk-sub { font-family: var(--f-body); font-size: 0.88rem; color: var(--ink-2); margin: 0; }
+.encw :is(.clk-wx, .clk-fed, .clk-btns, .clk-edit) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; margin: 0; font-size: 0.9rem; }
+.encw .clk-wx label, .encw .clk-y { font-family: var(--f-body); font-size: 0.85rem; color: var(--ink-2); display: inline-flex; align-items: center; gap: 0.4rem; }
+.encw .clk-wx { flex: 0 1 auto; max-width: 100%; }
+.encw .clk-wx:not(:has(.none)) { flex: 1 1 24rem; }
+.encw .clk-wxe { flex: 1 1 14rem; font-size: 0.88rem; line-height: 1.4; }
+.encw .clk-fed label { gap: 0.35rem; min-height: 1.8rem; }
+.encw .clk-btns { margin-left: auto; }
+.encw .clk-btns .btn, .encw .clk-edit .btn { padding: 0.25rem 0.7rem; font-size: 0.9rem; }
+.clk-line { display: flex; flex-wrap: wrap; gap: 0.35rem 1.6rem; border-top: var(--line); margin-top: 0.55rem; padding-top: 0.5rem; }
+.clk-more { border-top: var(--line); margin-top: 0.55rem; padding-top: 0.55rem; display: grid; gap: 0.45rem; }
+.encw :is(.clk-town, .clk-next) { margin: 0; font-size: 0.88rem; color: var(--ink-2); }
+.encw .clk-next a { font-family: var(--f-body); font-size: 1em; margin-left: 0.5rem; }
+.encw .clk-fest { border-left: 0; margin: 0.55rem 0 0; padding: 0.35rem 0.6rem; border-radius: var(--r); font-size: 0.9rem; }
+
+/* which encounter, and its header */
+.encw .enc-tabs { display: flex; flex-wrap: wrap; gap: 0 1.1rem; border-bottom: var(--line); margin: 0 0 0.7rem; }
+.encw .enc-tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--ink-2); padding: 0.3rem 0.1rem; margin-bottom: -1px; font-family: var(--f-head); font-size: 1.02rem; min-height: var(--ctl); }
+.encw .enc-tab:hover { color: var(--red); }
+.encw .enc-tab[aria-pressed="true"] { background: none; color: var(--brown); border-bottom-color: var(--brown); }
+.encw .enc-tab .n { font-family: var(--f-body); font-size: 0.8rem; color: var(--ink-2); margin-left: 0.35rem; opacity: 1; }
+.encw .enc-tab.new { border-style: none; color: var(--red); font-family: var(--f-body); font-size: 0.9rem; }
+.encw .enc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0 0 0.7rem; }
+.encw .enc-name { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.85rem; color: var(--ink-2); }
+.encw .enc-name input { flex: 1; min-width: 0; max-width: 24rem; font-family: var(--f-head); font-size: 1.1rem; color: var(--brown); }
+.enc-diff { color: var(--ink-2); font-size: 0.95rem; margin-right: auto; }
+.encw .enc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; }
+.enc-menu { padding: 0.65rem 0.8rem; margin: 0 0 0.8rem; display: grid; gap: 0.6rem; }
+.encw .enc-sum { border: 0; background: none; padding: 0; margin: 0; font-size: 0.9rem; color: var(--ink-2); }
+
+/* initiative: whose turn it is, then one line for each person */
+.encw .ini-bar { border: 1px solid var(--red); border-radius: 8px; background: var(--paper-3); padding: 0.55rem 0.8rem; margin: 0 0 0.8rem; }
+.encw .ini-now { gap: 0.3rem 0.9rem; }
+.encw .ini-txt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.9rem; flex: 1 1 13rem; min-width: 0; }
+.encw .ini-txt .nx { flex-basis: 100%; }
+.encw .ini-now b { font-size: 1.35rem; line-height: 1.2; }
+.encw :is(.ini-round, .ini-now .nx) { font-family: var(--f-body); font-size: 0.9rem; color: var(--ink-2); }
+.encw .ini-go { gap: 0.4rem; }
+.encw .ini-go .btn.go { font-size: 1rem; padding: 0.25rem 1rem; }
+.encw .ini-rem { border-top: var(--line); margin-top: 0.5rem; padding-top: 0.45rem; font-size: 0.9rem; }
+.encw .ini-rem .btn { min-height: 1.7rem; padding: 0.1rem 0.6rem; font-size: 0.85rem; }
+.encw .ini-rem .res { font-family: var(--f-body); }
+.encw .ini { padding: 0.6rem 0 0; overflow: clip; margin: 0 0 1rem; }
+.encw .ini-head { padding: 0 0.8rem 0.55rem; gap: 0.4rem 0.7rem; }
+.encw .ini-hint { padding: 0 0.8rem 0.5rem; margin: 0; font-size: 0.88rem; }
+.encw.page .ini-list { margin: 0; gap: 0; }
+.encw .ini-list .enc-empty { padding: 0.5rem 0.8rem 0.7rem; }
+.encw .ini-row { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr) auto auto; align-items: center; gap: 0.3rem 0.7rem; border: 0; border-top: var(--line); border-radius: 0; background: none; padding: 0.4rem 0.8rem; }
+.encw .ini-row.cur { box-shadow: inset 4px 0 0 var(--red); background: var(--wash); }
+.encw .ini-row.down { opacity: 1; }
+.encw .ini-row.down > :is(.ini-val, .ini-who, .ini-hp) { opacity: 0.55; }
+.encw .ini-row .ini-val { width: 2.9rem; font-size: 1.05rem; padding: 0.1rem; }
+.ini-who { min-width: 0; line-height: 1.25; }
+.encw .ini-name { display: block; font-size: 1.08rem; line-height: 1.25; overflow-wrap: anywhere; color: var(--brown); }
+.ini-sub { display: block; font-size: 0.82rem; color: var(--ink-2); }
+.encw .ini-hp, .encw .ini-hp.bloodied { border: 0; background: none; padding: 0; gap: 0.4rem; }
+.encw .ini-hp .of { font-size: 0.88rem; min-width: 4.6rem; }
+.encw .ini-hp .st { order: -1; font-family: var(--f-body); font-size: 0.85rem; }
+.encw .ini-row .ini-hpv { width: 3.6rem; font-size: 1.05rem; }
+.encw .ini-more { min-width: 2.4rem; padding: 0; font-size: 1.1rem; }
+.encw .ini-row > .ini-more { grid-column: 4; }
+.encw .conds { grid-column: 2 / -1; padding: 0; gap: 0.35rem; }
+.encw .ini-note { grid-column: 2 / -1; padding: 0; font-size: 0.88rem; }
+/* chips: conditions, disease, resistances and limited abilities */
+.encw :is(.cond, .race-use, .rz, .ini-leg) { font-family: var(--f-body); font-size: 0.85rem; line-height: 1.3; border: var(--line); border-radius: 999px; background: var(--paper); color: var(--brown); }
+.encw :is(.race-use, .rz, .ini-leg) { padding: 0.1rem 0.6rem; }
+.encw :is(.rz, .ini-leg) { border-color: transparent; background: none; padding-inline: 0; color: var(--ink-2); }
+.encw .cond { border-color: var(--red); }
+.encw .cond button { min-height: 1.5rem; }
+.encw .cond .cond-n { font-family: var(--f-body); font-size: 0.85rem; }
+.encw .cond .cond-b, .encw .cnt :is(span, button) { font-family: Georgia, "Times New Roman", serif; font-size: 1rem; }
+.encw .cond.dz { background: var(--paper); }
+.encw .cond.dz .cond-n { font-weight: 400; }
+/* the tray under a row: conditions, disease, name and note */
+.ini-tray { grid-column: 1 / -1; border-top: var(--line); margin-top: 0.2rem; padding: 0.5rem 0 0.4rem; display: grid; gap: 0.6rem; }
+.tray-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.tray-tabs .end { margin-left: auto; }
+.encw .cond-pick { border: 0; margin: 0; padding: 0; gap: 0.5rem; }
+.encw :is(.cp-dur, .cp-c) { font-family: var(--f-body); font-size: 0.88rem; min-height: 1.9rem; padding: 0.15rem 0.55rem; border-radius: var(--r); }
+.encw .cp-row { gap: 0.35rem; }
+.encw :is(.cp-dur, .cp-c)[aria-pressed="true"] { background: var(--brown); border-color: var(--brown); }
+/* adding to the fight, under the list */
+.ini-foot { border-top: var(--line); padding: 0.6rem 0.8rem 0.7rem; display: grid; gap: 0.5rem; }
+.ini-adds { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0.5rem 0.8rem; align-items: start; }
+.encw .enc-add { max-width: none; margin: 0; }
+.encw .enc-add input { border: var(--line); background: var(--paper); font-size: 0.95rem; padding: 0.2rem 0.5rem; }
+.encw .enc-found button { font-size: 0.98rem; color: var(--brown); border-radius: var(--r); }
+.encw .enc-found button small { font-family: var(--f-body); color: var(--ink-2); font-size: 0.8rem; }
+.encw .ini-add { flex-wrap: nowrap; }
+.encw .ini-add input { flex: 1; width: auto; min-width: 0; }
+.how { font-size: 0.88rem; color: var(--ink-2); }
+.how p { margin: 0.3rem 0 0; }
+
+/* stat blocks: one line each until opened; the creature whose turn it is opens by itself */
+.cards { padding: 0.6rem 0 0; margin: 0 0 1rem; overflow: clip; }
+.cards-h { padding: 0 0.8rem 0.55rem !important; }
+.encw .enc-grid { display: block; }
+.encw .enc-grid > .enc-empty { padding: 0 0.8rem 0.6rem; margin: 0; }
+.encw .enc-card, .encw .enc-card.is-turn { box-shadow: none; border: 0; border-top: var(--line); border-radius: 0; background: none; padding: 0; }
+.encw .enc-head { flex-wrap: nowrap; gap: 0.6rem; padding: 0.35rem 0.8rem; }
+.encw .is-turn .enc-head { background: var(--wash); box-shadow: inset 4px 0 0 var(--red); }
+.encw .card-t { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.2rem; border: 0; background: none; padding: 0.2rem 0; text-align: left; cursor: pointer; font-family: var(--f-body); font-size: 0.88rem; color: var(--ink-2); }
+.encw .card-t { position: relative; padding-left: 1.15rem; }
+.encw .card-t::before { position: absolute; left: 0; top: 0.5rem; margin: 0; }
+.encw .card-t b { font-family: var(--f-head); font-weight: 400; font-size: 1.12rem; color: var(--brown); margin-right: 0.5rem; }
+.encw .card-t:hover b { color: var(--red); }
+.card-body { padding: 0.1rem 0.8rem 0; }
+.encw .enc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; margin: 0 0 0.5rem; font-size: 0.88rem; }
+.encw .enc-meta .btn { margin-left: auto; }
+.encw .to-ini { font-size: 1em; }
+.card-setup { border: var(--line); border-radius: var(--r); padding: 0.55rem 0.7rem; margin: 0 0 0.6rem; display: grid; gap: 0.5rem; font-size: 0.9rem; }
+.encw .card-setup > * { margin: 0; }
+.encw :is(.gear-one, .gear-sh, .great, .maxhp, .race-row, .race-one, .gear-reset) { font-family: var(--f-body); font-size: 0.88rem; }
+.encw .great { border: 0; background: none; padding: 0; color: var(--ink); }
+.encw .loot { margin: 0 0 0.6rem; align-items: center; }
+.encw .loot .race-lab { padding: 0; }
+.encw :is(.race-box, .dz-box) { border: var(--line); border-radius: var(--r); background: var(--paper); margin: 0 0 0.6rem; padding: 0.45rem 0.7rem; }
+.encw .race-h span { font-family: var(--f-body); font-size: 0.85rem; }
+.encw .enc-card .statblock { margin: 0 -0.8rem; border-radius: 0; border-top: var(--line); padding: 0.6rem 0.8rem 0.8rem; }
+.encw .enc-card .statblock .sb-name { display: none; }
+.encw .enc-foot { margin: 0.6rem 0 0; font-size: 0.85rem; }
+
+/* the reference panel */
+@media (min-width: 1100px) { .encw .scr-grid { grid-template-columns: minmax(0, 1fr) clamp(21rem, 38%, 27rem); } }
+.encw .scr-tabs { display: grid; grid-template-columns: repeat(7, auto); gap: 0; padding: 0 0.4rem; border-bottom: var(--line); }
+.encw .scr-tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--ink-2); font-family: var(--f-body); font-size: 0.92rem; padding: 0.55rem 0.15rem 0.4rem; min-height: 2.5rem; margin-bottom: -1px; }
+.encw .scr-tabs button:hover { color: var(--red); }
+.encw .scr-tabs button[data-cur="true"] { background: none; color: var(--brown); border-bottom-color: var(--brown); }
+.encw .scr-panel { padding: 0.7rem 0.9rem 0.9rem; }
+.encw .scr-panel h4 { font-family: var(--f-head); color: var(--brown); font-size: 1.05rem; }
+.encw .scr-rules details:last-child { border-bottom: 0; }
+.encw .scr-dl dt { font-family: var(--f-body); color: var(--brown); font-size: 0.92rem; }
+.encw .scr-more { font-family: var(--f-body); font-size: 0.88rem; }
+.encw :is(.scr-npc, .cu-card, .pl-npc) { border: var(--line); border-radius: var(--r); padding: 0.55rem 0.75rem; }
+.encw .cu-h span { font-family: var(--f-body); font-size: 0.88rem; }
+.encw .cu-f .btn { min-width: 1.9rem; min-height: 1.9rem; }
+.encw .cu-night { border: 1px solid var(--red); border-radius: var(--r); padding: 0.45rem 0.6rem; }
+.encw .cu-at a { font-family: var(--f-body); font-size: 1em; }
+.encw .scr-notes textarea { min-height: 22rem; }
+.encw .scr-carry-v { border-left-width: 4px; }
+
+/* towns and people */
+.encw .pl-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+.encw .pl-nav button { font-size: 0.92rem; min-height: 1.9rem; align-items: center; }
+.encw .pl-nav .d0 button { font-size: 1.05rem; margin-top: 0.2rem; }
+.encw .pl-nav .d1 button { font-family: var(--f-body); font-size: 0.92rem; color: var(--ink); }
+.encw .pl-nav button[aria-pressed="true"] { background: var(--brown); color: var(--paper); }
+.encw .pl-place h3 { margin-top: 0; }
+.encw .pl-sub { border-radius: var(--r); }
+.encw .pl-sub > summary small { font-family: var(--f-body); font-size: 0.82rem; }
+.encw .pl-stock summary { font-family: var(--f-body); font-size: 0.92rem; }
+@media (min-width: 1100px) { .encw .scr-tabs .scr-fight { display: none; } }
+@media (max-width: 1099px) {
+  .encw .scr-top .scr-mode { display: none; }   /* the tabs hold Combat and Towns here */
+  .encw .scr-tabs { grid-template-columns: repeat(9, auto); }
+  .encw .scr-tabs button[data-cur="true"]:not([aria-pressed="true"]) { color: var(--ink-2); border-bottom-color: transparent; }
+  .encw .scr-tabs button[aria-pressed="true"] { background: none; color: var(--brown); border-bottom-color: var(--brown); }
+}
+@media (max-width: 960px) { .app { grid-template-rows: auto 1fr; } }   /* the top bar keeps its own height on a short page */
+@media (max-width: 640px) {
+  .encw { --ctl: 2.4rem; }
+  .encw .scr-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 0.2rem; }
+  .encw .scr-top { margin-bottom: 0.4rem; }
+  .encw .scr-top h1 { font-size: 1.45rem; }
+  .encw .clk-wxe.none { display: none; }
+  .encw .clk { margin-bottom: 0.7rem; }
+  .encw .clk-btns { margin-left: 0; width: 100%; }
+  .encw .clk-btns .btn { flex: 1; }
+  .encw .ini-row { grid-template-columns: 2.7rem minmax(0, 1fr) auto; column-gap: 0.55rem; }
+  .encw .ini-row .ini-val { width: 2.7rem; }
+  .encw .ini-row > .ini-more { grid-column: 3; grid-row: 1; }
+  .encw .ini-row > .ini-hp { grid-column: 2 / -1; }
+  .encw .ini-hp .st { order: 0; }
+  .encw .ini-go { width: 100%; margin: 0.35rem 0 0; }
+  .encw .ini-go .btn.go { flex: 1; }
+  .ini-adds { grid-template-columns: minmax(0, 1fr); }
+  .encw .scr-side { margin-bottom: 0; }
+}
+
 /* Contents: the section you're reading (the one nearest the top of the screen) */
 nav.books ol.secs li.here > a { color: var(--red); background: var(--stripe); box-shadow: inset 3px 0 0 var(--red); border-radius: 0 4px 4px 0; }
 
@@ -1392,16 +1613,17 @@ details.lv-sub > summary { color: var(--ink-2); }
     renderNav(null); document.title = "DM Screen";
     drawEnc(); window.scrollTo(0, 0);
   }
-  function difficulty(enc) {
+  function difficulty(enc, short) {
     const xp = enc.items.reduce((t, it) => t + itemXp(it), 0);
     const size = Math.max(1, Math.min(10, +E.party.size || 4)), level = Math.max(1, Math.min(20, +E.party.level || 1));
     const [lo, mo, hi] = BUDGET[level].map((b) => b * size);
     const label = !xp ? "" : xp <= lo ? "Low" : xp <= mo ? "Moderate" : xp <= hi ? "High" : "Beyond High";
-    return `<span><b>${xp.toLocaleString("en")} XP</b>${label ? ` · <span class="diff">${label}</span>` : ""}</span>
-      <label>Party <input id="encSize" type="number" min="1" max="10" value="${size}" aria-label="Number of characters"></label>
+    if (short) return `${xp.toLocaleString("en")} XP${label ? ` · ${label}` : ""}`;
+    return `<label>Party <input id="encSize" type="number" min="1" max="10" value="${size}" aria-label="Number of characters"></label>
       <label>of level <input id="encLevel" type="number" min="1" max="20" value="${level}" aria-label="Character level"></label>
       <span>Budgets: Low ${lo.toLocaleString("en")} · Moderate ${mo.toLocaleString("en")} · High ${hi.toLocaleString("en")}</span>`;
   }
+  function drawSum(enc) { const s = $("#encSum"), d = $("#encDiff"); if (s) s.innerHTML = difficulty(enc); if (d) d.textContent = difficulty(enc, true); }
   function itemInfo(it) { return itemBase(it); }
   function itemBase(it) {
     const s = sbIndex().byKey[it.k], g = GREAT && GREAT[it.k];
@@ -1622,33 +1844,50 @@ details.lv-sub > summary { color: var(--ink-2); }
       <p class="dz-note">Its own saves, AC and attacks don't change: a carrier isn't hindered by its disease. <a href="#bestiary-using-this-bestiary--disease-and-the-blight">Disease and the Blight ›</a></p></div>`;
   }
   function dzCard(it, f) {   // on the card: one box for each mix of disease and Blight in the group; the stat block marked if they all share one
-    if (!dzOk(f.html)) return { f, html: "" };
+    if (!dzOk(f.html)) return { f, html: "", hint: "" };
     const us = dzUnits(it), n = it.hp.length, groups = new Map();
     us.forEach((u, j) => { if (u.d || u.b) { const k = u.d + "|" + u.b; if (!groups.has(k)) groups.set(k, { u, who: [] }); groups.get(k).who.push(j + 1); } });
     const all = groups.size === 1 && [...groups.values()][0].who.length === n;
-    const hint = `<p class="dz-hint">Disease or Blight: use <b>Disease +</b> on ${n > 1 ? "each creature's row" : "its row"} in the initiative list.${groups.size && !all ? " The stat block below is the plain one; each box says what's added, and for which." : groups.size ? " Changes are marked in red on the stat block." : ""}</p>`;
+    const hint = `<p class="dz-hint">Disease or Blight: open ⋯ on ${n > 1 ? "each creature's row" : "its row"} in the initiative list.</p>`;
+    const which = groups.size && !all ? `<p class="dz-hint">The stat block below is the plain one; each box says what's added, and for which.</p>` : "";
     const boxes = [...groups.values()].map(({ u, who }) => dzBox(it, dzApply(it, f, u), n > 1 ? (who.length === n ? `All ${n}` : `${esc(f.name)} ${who.join(", ")}`) : "")).join("");
-    return { f: all ? dzApply(it, f, [...groups.values()][0].u) : f, html: hint + boxes };
+    return { f: all ? dzApply(it, f, [...groups.values()][0].u) : f, hint, html: which + boxes };
   }
+  const cardOpen = new Set(), setupOpen = new Set();   // stat blocks opened, and their set-up boxes (by creature key), while the page is open
+  let autoCard = null;   // the one opened because it's that creature's turn
   function card(it, i) {
     const s = sbIndex().byKey[it.k];
     if (s && s.html !== it.snap) it.snap = s.html;   // follow fixes to the book; keep the saved copy if a creature is ever renamed
     const dzc = dzCard(it, gearInfo(it, itemInfo(it))), f = dzc.f, n = it.hp.length, xp = itemXp(it), blMax = it.hp.some((_, j) => maxOf(it, j) !== it.max);
     const greatBox = f.canGreat ? `<label class="great" title="Use the Great Beast template (Bestiary, Chapter One)"><input type="checkbox" data-act="great" ${it.great ? "checked" : ""}> Great beast</label>` : "";
+    const open = cardOpen.has(it.k), setup = setupOpen.has(it.k), people = raceable(f.html);
     return `<section class="enc-card${it.great && f.canGreat ? " is-great" : ""}" data-i="${i}">
-      <div class="enc-head"><h2>${esc(f.name)}</h2>${greatBox}
+      <div class="enc-head"><button type="button" class="card-t" data-act="card-open" aria-expanded="${open}"><b>${esc(f.name)}</b>${f.found ? `<span>AC ${esc(f.ac)} · HP ${it.max}${blMax ? ` (Blighted ${it.max + Math.floor(it.max / 2)})` : ""} · CR ${esc(f.cr)}</span>` : ""}</button>
         <span class="cnt"><button type="button" data-act="dec" aria-label="One fewer ${esc(it.n)}" ${n <= 1 ? "disabled" : ""}>−</button><span>×${n}</span>
-        <button type="button" data-act="inc" aria-label="One more ${esc(it.n)}">+</button></span>
-        <button type="button" class="btn danger" data-act="remove">Remove</button></div>
-      <p class="enc-meta">${f.found ? `AC ${esc(f.ac)} · Initiative ${esc(f.init)} · CR ${esc(f.cr)} · ${xp.toLocaleString("en")} XP · <a href="#${esc(f.sec)}">${esc(f.book)} entry ›</a>${it.great && f.canGreat ? ` · <a href="#bestiary-beasts-of-vvardenfell--great-beasts">Great Beasts ›</a>` : ""}` : "Not found in the books any more; this is the saved copy."}</p>
-      <p class="maxhp"><label>Max HP <input type="number" min="1" data-act="max" value="${it.max}" aria-label="${esc(it.n)}, maximum hit points"></label>${blMax ? `<span class="dz-was">Blighted: ${it.max + Math.floor(it.max / 2)}</span>` : ""}
-        <button type="button" class="to-ini" data-act="to-ini" data-i="${i}">Damage taken: in the initiative list ↑</button></p>
-      ${gearRow(it, f)}
+        <button type="button" data-act="inc" aria-label="One more ${esc(it.n)}">+</button></span></div>
+      <div class="card-body"${open ? "" : " hidden"}>
+      <div class="enc-meta">${f.found ? `<span>Initiative ${esc(f.init)} · ${xp.toLocaleString("en")} XP</span><a href="#${esc(f.sec)}">${esc(f.book)} entry ›</a>${it.great && f.canGreat ? `<a href="#bestiary-beasts-of-vvardenfell--great-beasts">Great Beasts ›</a>` : ""}` : "<span>Not found in the books any more; this is the saved copy.</span>"}
+        <button type="button" class="to-ini" data-act="to-ini" data-i="${i}">Show in initiative ↑</button>
+        <button type="button" class="btn" data-act="card-setup" aria-expanded="${setup}">Set up</button></div>
+      <div class="card-setup"${setup ? "" : " hidden"}>
+        <div class="maxhp"><label>Max HP <input type="number" min="1" data-act="max" value="${it.max}" aria-label="${esc(it.n)}, maximum hit points"></label>${greatBox}</div>
+        ${gearRow(it, f)}
+        ${people ? racePickers(it, f) : ""}
+        ${dzc.hint}
+        <div><button type="button" class="btn danger" data-act="remove">Remove from the encounter</button></div></div>
       ${lootBox(it)}
-      ${raceable(f.html) ? racePickers(it, f) + raceBox(it, f) : ""}
+      ${people ? raceBox(it, f) : ""}
       ${dzc.html}
-      ${f.html}
+      ${f.html}</div>
     </section>`;
+  }
+  function showCards() {   // open or close each card to match cardOpen, without redrawing it
+    const enc = curEnc(); if (!enc) return;
+    page.querySelectorAll(".enc-card").forEach((c) => {
+      const it = enc.items[+c.dataset.i]; if (!it) return; const o = cardOpen.has(it.k), s = setupOpen.has(it.k);
+      c.querySelector(".card-t").setAttribute("aria-expanded", o); c.querySelector(".card-body").hidden = !o;
+      c.querySelector('[data-act="card-setup"]').setAttribute("aria-expanded", s); c.querySelector(".card-setup").hidden = !s;
+    });
   }
   // ---- initiative: each encounter keeps its own rolls, round and turn; the party (E.players) is shared ----
   let rolls = {}, iniConfirm = false;   // recharge rolls for the current turn (not saved), and the "End combat?" question
@@ -1783,64 +2022,66 @@ details.lv-sub > summary { color: var(--ink-2); }
       : `<button type="button" class="btn" data-act="ini-roll-all" ${some ? "" : "disabled"}>Roll for creatures</button>
          <button type="button" class="btn" data-act="ini-fixed" ${some ? "" : "disabled"}>Fixed scores</button>
          <button type="button" class="btn go" data-act="ini-start" ${list.some(acts) ? "" : "disabled"}>Start combat</button>`;
-    const conds = (x) => {   // chips for the conditions on someone, and the picker when it's open on them
-      const cs = I.cond[x.id] || [], id = esc(x.id);
-      const chips = cs.map((c) => `<span class="cond${c.own ? " own" : ""}"><button type="button" class="cond-n" data-act="ini-cond-info" data-id="${id}" data-k="${esc(c.k)}" title="${esc(condText(c))}">${esc(condName(c))}${c.r ? `<small title="Rounds left; counts down at the end of its turn">${c.r}</small>` : ""}</button>`
+    const chips = (x) => (I.cond[x.id] || []).map((c) => { const id = esc(x.id);
+      return `<span class="cond${c.own ? " own" : ""}"><button type="button" class="cond-n" data-act="ini-cond-info" data-id="${id}" data-k="${esc(c.k)}" title="${esc(condText(c))}">${esc(condName(c))}${c.r ? `<small title="Rounds left; counts down at the end of its turn">${c.r}</small>` : ""}</button>`
         + (c.k === "Exhaustion" ? `<button type="button" class="cond-b" data-act="ini-exh" data-id="${id}" data-d="-1" aria-label="One less Exhaustion level">−</button><button type="button" class="cond-b" data-act="ini-exh" data-id="${id}" data-d="1" aria-label="One more Exhaustion level">+</button>`
-          : `<button type="button" class="cond-b" data-act="ini-cond-x" data-id="${id}" data-k="${esc(c.k)}" aria-label="Remove ${esc(c.k)} from ${esc(x.name)}">×</button>`) + `</span>`).join("");
-      const open = pick && pick.id === x.id;
-      const picker = !open ? "" : `<div class="cond-pick">
+          : `<button type="button" class="cond-b" data-act="ini-cond-x" data-id="${id}" data-k="${esc(c.k)}" aria-label="Remove ${esc(c.k)} from ${esc(x.name)}">×</button>`) + `</span>`; }).join("");
+    const condPick = (x) => { const cs = I.cond[x.id] || [], id = esc(x.id);
+      return `<div class="cond-pick">
           <div class="cp-row"><span class="cp-lab" title="Timed conditions count down at the end of the creature's turn">Lasts</span>${DURS.map(([d, t]) => `<button type="button" class="cp-dur" data-act="ini-dur" data-id="${id}" data-d="${d}" aria-pressed="${pick.dur === d}">${t}</button>`).join("")}</div>
           <div class="cp-grid">${COND_ORDER.map((k) => { const c = cs.find((y) => y.k === k);
             return `<button type="button" class="cp-c" data-act="ini-cond" data-id="${id}" data-k="${k}" aria-pressed="${!!c}" title="${esc(CONDS[k])}">${k}${c && k === "Exhaustion" ? " " + c.lv : ""}</button>`; }).join("")}</div>
           <div class="cp-row"><input class="cp-own" data-id="${id}" maxlength="30" placeholder="Something else, e.g. Blessed" aria-label="Add your own condition to ${esc(x.name)}">
-            <button type="button" class="btn" data-act="ini-own" data-id="${id}">Add</button><button type="button" class="btn go" data-act="ini-pick" data-id="${id}">Done</button>
-            <a class="cp-rules" href="#guide-house-rules--conditions">Full rules in the Player's Guide ›</a></div></div>`;
-      return (chips ? `<span class="conds">${chips}</span>` : "") + picker;
-    };
-    const dzBits = (x) => {   // a creature's disease and Blight: a chip, and the picker when it's open on it
-      if (x.pc || !x.canDz) return "";
-      const u = x.dzu, id = esc(x.id), D = diseases(), it = enc.items[x.i], base = itemInfo(it).name;
-      const chip = u.d || u.b ? `<span class="conds"><span class="cond dz"><button type="button" class="cond-n" data-act="ini-dz-info" data-id="${id}" title="What it changes">${esc(dzLabel(u))}${x.dzf && x.dzf.dz ? `<small>DC ${x.dzf.dc}</small>` : ""}</button><button type="button" class="cond-b" data-act="ini-dz-x" data-id="${id}" aria-label="Make ${esc(x.name)} healthy">×</button></span></span>` : "";
-      if (!(dzPick === x.id)) return chip;
-      const uc = dzUsual(base, false), ub = dzUsual(base, true);
+            <button type="button" class="btn" data-act="ini-own" data-id="${id}">Add</button>
+            <a class="cp-rules" href="#guide-house-rules--conditions">Full rules ›</a></div></div>`; };
+    const dzChip = (x) => { const u = x.dzu || {}, id = esc(x.id);   // a creature's disease and Blight
+      return u.d || u.b ? `<span class="cond dz"><button type="button" class="cond-n" data-act="ini-dz-info" data-id="${id}" title="What it changes">${esc(dzLabel(u))}${x.dzf && x.dzf.dz ? `<small>DC ${x.dzf.dc}</small>` : ""}</button><button type="button" class="cond-b" data-act="ini-dz-x" data-id="${id}" aria-label="Make ${esc(x.name)} healthy">×</button></span>` : ""; };
+    const dzPicker = (x) => {
+      const u = x.dzu, id = esc(x.id), D = diseases(), base = itemInfo(enc.items[x.i]).name, uc = dzUsual(base, false), ub = dzUsual(base, true);
       const btn = (d) => `<button type="button" class="cp-c" data-act="ini-dz" data-id="${id}" data-d="${esc(d.name)}" aria-pressed="${u.d === d.name}" title="${esc(d.effect)}">${esc(d.name)}${d.name === uc || d.name === ub ? "<small>its usual</small>" : ""}</button>`;
-      return chip + `<div class="cond-pick dz-pick">
+      return `<div class="cond-pick dz-pick">
           <div class="cp-row"><button type="button" class="cp-dur" data-act="ini-bl" data-id="${id}" aria-pressed="${u.b}" title="Bestiary: Blighted Creature">Blighted</button><span class="cp-lab">HP +half, CR one step up, Aggressive bonus action, carries a Blight disease</span></div>
           <div class="cp-row"><span class="cp-lab">Common diseases</span></div><div class="cp-grid">${D.list.filter((d) => !d.blight).map(btn).join("")}</div>
           <div class="cp-row"><span class="cp-lab">Blight diseases</span></div><div class="cp-grid">${D.list.filter((d) => d.blight).map(btn).join("")}</div>
-          <div class="cp-row">${x.many ? `<button type="button" class="btn" data-act="ini-dz-all" data-id="${id}" title="Give every ${esc(base)} in this fight the same disease and Blight">Same for every ${esc(base.toLowerCase())}</button>` : ""}<button type="button" class="btn go" data-act="ini-dz-pick" data-id="${id}">Done</button>
-            <a class="cp-rules" href="#bestiary-using-this-bestiary--disease-and-the-blight">Disease and the Blight ›</a></div></div>`;
+          <div class="cp-row">${x.many ? `<button type="button" class="btn" data-act="ini-dz-all" data-id="${id}" title="Give every ${esc(base)} in this fight the same disease and Blight">Same for every ${esc(base.toLowerCase())}</button>` : ""}
+            <a class="cp-rules" href="#bestiary-using-this-bestiary--disease-and-the-blight">Full rules ›</a></div></div>`;
     };
-    const noteBtn = (x) => `<button type="button" class="btn cond-add" data-act="ini-note" data-id="${esc(x.id)}" aria-expanded="${notePick === x.id}" title="Give it a name (for an NPC) or a note">${x.kind || x.note ? "Note ✎" : "Note +"}</button>`;
-    const noteBits = (x) => {   // the note under the row, or the name and note boxes while they're open
-      if (notePick !== x.id) return x.note ? `<p class="ini-note">${esc(x.note)}</p>` : "";
+    const noteForm = (x) => {
       const id = esc(x.id), nm = x.kind ? x.name : "", base = x.kind || x.name;
       return `<div class="cond-pick note-pick">
           <div class="cp-row"><span class="cp-lab">Name</span><input class="nt-name" data-id="${id}" maxlength="40" value="${esc(nm)}" placeholder="e.g. Drathas Nerus (shown instead of ${esc(base)})" aria-label="${esc(base)}, name"></div>
           <textarea class="nt-note" data-id="${id}" maxlength="600" rows="2" placeholder="Notes: who they are, what they want, what they carry…" aria-label="${esc(base)}, notes">${esc(x.note)}</textarea>
-          <div class="cp-row"><button type="button" class="btn go" data-act="ini-note" data-id="${id}">Done</button><button type="button" class="btn danger" data-act="ini-note-clear" data-id="${id}">Clear name and note</button></div></div>`;
+          <div class="cp-row"><button type="button" class="btn danger" data-act="ini-note-clear" data-id="${id}">Clear name and note</button></div></div>`;
     };
-    const dzBtn = (x) => x.canDz ? `<button type="button" class="btn cond-add" data-act="ini-dz-pick" data-id="${esc(x.id)}" aria-expanded="${dzPick === x.id}" title="Give it a disease, or make it Blighted">Disease +</button>` : "";
-    const condBtn = (x) => `<button type="button" class="btn cond-add" data-act="ini-pick" data-id="${esc(x.id)}" aria-expanded="${!!(pick && pick.id === x.id)}" title="Add or remove conditions">Conditions +</button>`;
+    const openOn = (x) => pick && pick.id === x.id ? "cond" : dzPick === x.id ? "dz" : notePick === x.id ? "note" : "";
+    const tray = (x) => {   // one tray for everything you can change about someone in the fight
+      const o = openOn(x), id = esc(x.id); if (!o) return "";
+      const tab = (k, act, t) => `<button type="button" class="btn" data-act="${act}" data-id="${id}" aria-pressed="${o === k}">${t}</button>`;
+      return `<div class="ini-tray"><div class="tray-tabs">${tab("cond", "ini-pick", "Conditions")}${x.canDz ? tab("dz", "ini-dz-pick", "Disease") : ""}${x.pc ? "" : tab("note", "ini-note", "Name and note")}
+          ${x.pc ? `<button type="button" class="btn danger end" data-act="ini-x" data-id="${id}">Remove from the party</button>` : `<button type="button" class="btn end" data-act="ini-roll" data-id="${id}">Roll initiative (${signed(x.mod)})</button>`}
+          <button type="button" class="btn go" data-act="ini-tray" data-id="${id}">Done</button></div>
+        ${o === "cond" ? condPick(x) : o === "dz" ? dzPicker(x) : noteForm(x)}</div>`;
+    };
+    const moreBtn = (x) => `<button type="button" class="btn ini-more" data-act="ini-tray" data-id="${esc(x.id)}" aria-expanded="${!!openOn(x)}" aria-label="${esc(x.name)}: ${x.pc ? "conditions and more" : "conditions, notes and more"}" title="${x.pc ? "Conditions" : `Conditions, ${x.canDz ? "disease, " : ""}name and note, initiative`}">⋯</button>`;
+    const line = (h) => h ? `<span class="conds">${h}</span>` : "";
     const row = (x) => {
       const cls = ["ini-row", x.pc ? "pc" : "", on && x.id === I.turn ? "cur" : "", !x.pc && x.down ? "down" : ""].filter(Boolean).join(" ");
       const val = `<input class="ini-val" data-id="${esc(x.id)}" inputmode="numeric" autocomplete="off" value="${x.val ?? ""}" placeholder="—" aria-label="${esc(x.name)}, initiative">`;
-      if (x.pc) return `<li class="${cls}" data-id="${esc(x.id)}">${val}<span class="ini-name">${esc(x.name)}</span><span class="ini-tag">Player</span>${condBtn(x)}
-        <button type="button" class="ini-x" data-act="ini-x" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from the party" title="Remove from the party">×</button>${conds(x)}</li>`;
+      if (x.pc) return `<li class="${cls}" data-id="${esc(x.id)}">${val}<span class="ini-who"><span class="ini-name">${esc(x.name)}</span><span class="ini-sub">Player</span></span>${moreBtn(x)}${line(chips(x))}${tray(x)}</li>`;
       const st = hpState(x.hp, x.max);   // damage taken, counted up toward max HP: type 7 to add 7 damage, −3 to heal 3, =20 to set the total
-      const hp = `<span class="ini-hp${st ? " " + st : ""}"><span class="lab">Dmg</span><input class="ini-hpv" data-i="${x.i}" data-j="${x.j}" inputmode="text" autocomplete="off"
-        value="${x.max - x.hp}" aria-label="${esc(x.name)}, damage taken" title="Type the damage dealt (7) to add it, −3 to heal, or =20 to set the total, then press Enter"><span class="of">of ${x.max}</span>${st ? `<span class="st">${st === "down" ? "Down" : "Bloodied"}</span>` : ""}</span>`;
+      const hp = `<span class="ini-hp${st ? " " + st : ""}"><input class="ini-hpv" data-i="${x.i}" data-j="${x.j}" inputmode="text" autocomplete="off"
+        value="${x.max - x.hp}" aria-label="${esc(x.name)}, damage taken" title="Type the damage dealt (7) to add it, −3 to heal, or =20 to set the total, then press Enter"><span class="of">of ${x.max} dmg</span>${st ? `<span class="st">${st === "down" ? "Down" : "Bloodied"}</span>` : ""}</span>`;
       const used = (I.ru && I.ru[x.id]) || {};
-      const race = x.race ? `<span class="ini-race">${x.resist.length ? `<span class="rz" title="${esc(x.race)}: Resistance to ${esc(x.resist.join(" and "))}">Resists ${esc(x.resist.join(", ").toLowerCase())}</span>` : ""}${x.uses.map(([u, n]) => {
+      const race = x.race ? `${x.resist.length ? `<span class="rz" title="${esc(x.race)}: Resistance to ${esc(x.resist.join(" and "))}">Resists ${esc(x.resist.join(", ").toLowerCase())}</span>` : ""}${x.uses.map(([u, n]) => {
         const left = n - (used[u] || 0);
-        return `<button type="button" class="race-use${left ? "" : " used"}" data-act="ini-ruse" data-id="${esc(x.id)}" data-u="${esc(u)}" aria-pressed="${!left}" title="${left ? `Tap when ${esc(x.name)} uses it` : "Used. Tap to get it back"}">${esc(u)}${n > 1 ? ` ${left}/${n}` : ""}</button>`; }).join("")}</span>` : "";
-      return `<li class="${cls}" data-id="${esc(x.id)}">${val}<button type="button" class="ini-name" data-act="ini-go" data-i="${x.i}" data-j="${x.j}" title="Show its stat block">${iniLabel(x)}${x.kind ? ` <span class="ini-kind">${esc(x.kind)}</span>` : ""}</button>
-        <span class="ini-tag">Init ${signed(x.mod)}</span>${hp}${x.leg && on ? `<span class="ini-leg">Legendary ${I.leg[x.id] ?? x.leg}/${x.leg}</span>` : ""}${race}
-        ${condBtn(x)}${dzBtn(x)}${noteBtn(x)}<button type="button" class="btn" data-act="ini-roll" data-id="${esc(x.id)}" title="Roll d20 ${signed(x.mod)}">Roll</button>${noteBits(x)}${dzBits(x)}${conds(x)}</li>`;
+        return `<button type="button" class="race-use${left ? "" : " used"}" data-act="ini-ruse" data-id="${esc(x.id)}" data-u="${esc(u)}" aria-pressed="${!left}" title="${left ? `Tap when ${esc(x.name)} uses it` : "Used. Tap to get it back"}">${esc(u)}${n > 1 ? ` ${left}/${n}` : ""}</button>`; }).join("")}` : "";
+      const sub = [x.kind ? esc(x.kind) : "", on ? "" : `Initiative ${signed(x.mod)}`].filter(Boolean).join(" · ");
+      const leg = x.leg && on ? `<span class="ini-leg">Legendary ${I.leg[x.id] ?? x.leg}/${x.leg}</span>` : "";
+      return `<li class="${cls}" data-id="${esc(x.id)}">${val}<span class="ini-who"><button type="button" class="ini-name" data-act="ini-go" data-i="${x.i}" data-j="${x.j}" title="Show its stat block">${iniLabel(x)}</button>${sub ? `<span class="ini-sub">${sub}</span>` : ""}</span>${hp}${moreBtn(x)}
+        ${x.note && notePick !== x.id ? `<p class="ini-note">${esc(x.note)}</p>` : ""}${line(chips(x) + dzChip(x) + leg + race)}${tray(x)}</li>`;
     };
-    const hint = !E.players.length ? "Add your players below, then type their rolls. Every creature takes its own turn: it starts on its fixed Initiative score, or roll for each one. Players win ties."
-      : !on ? "Type each player's roll. Every creature takes its own turn, on its fixed score unless you roll for it. Players win ties." : "";
+    const hint = !E.players.length ? "Add your players below, then type their rolls. Creatures start on their fixed scores. Players win ties."
+      : !on ? "Type each player's roll. Creatures are on their fixed scores unless you roll for them. Players win ties." : "";
     return { ctl: head, hint, rows: list.map((x) => ({ id: x.id, html: row(x) })), empty: `<li class="enc-empty">No one in the fight yet.</li>` };
   }
   // Each part is only redrawn when its HTML changes, and the Back / Next turn buttons and the add-a-player box are never redrawn,
@@ -1887,6 +2128,12 @@ details.lv-sub > summary { color: var(--ink-2); }
     if (again && !a.isConnected) { const n = page.querySelector(again); if (n) { n.focus({ preventScroll: true }); n.select(); } }
     if (boardOn) drawBoard();
     const turn = I.round ? I.turn : null;   // outline the card of the creature whose turn it is
+    const now = turn && enc.items.find((it) => turn.startsWith(`c:${it.k}#`)), nowK = now ? now.k : null;
+    if (I.round && nowK !== autoCard) {   // a new turn: its stat block opens, and the last one closes unless the DM opened it
+      if (autoCard) cardOpen.delete(autoCard);
+      autoCard = nowK && !cardOpen.has(nowK) ? nowK : null; if (nowK) cardOpen.add(nowK);
+    } else if (!I.round && autoCard) { cardOpen.delete(autoCard); autoCard = null; }
+    showCards();
     page.querySelectorAll(".enc-card").forEach((c) => { const it = enc.items[+c.dataset.i]; c.classList.toggle("is-turn", !!it && !!turn && turn.startsWith(`c:${it.k}#`)); });
   }
   // ---- the damage board: a full-screen list for the players, of the damage each creature has taken, without max HP ----
@@ -1921,7 +2168,7 @@ details.lv-sub > summary { color: var(--ink-2); }
   function syncParty(enc) {   // the party size for the XP budget follows the party list
     if (!E.players.length) return;
     E.party.size = Math.min(10, E.players.length);
-    const s = $("#encSum"); if (s) s.innerHTML = difficulty(enc);
+    drawSum(enc);
     if (panelTab() === "rules") scrRedraw();
   }
   function addPlayer(enc) {
@@ -1933,6 +2180,10 @@ details.lv-sub > summary { color: var(--ink-2); }
     const I = iniOf(enc), v = input.value.trim().replace(/[−–]/g, "-");
     if (/^-?\d+$/.test(v)) I.v[input.dataset.id] = parseInt(v, 10); else delete I.v[input.dataset.id];
     saveE(); drawIni();
+  }
+  function keepNote(enc) {   // what's typed in the open name and note boxes
+    const nm = $("#iniList .nt-name"), nt = $("#iniList .nt-note"); if (!nm || !nt) return;
+    const x = iniEntries(enc).find((y) => y.id === nm.dataset.id); if (x && !x.pc) setNote(enc.items[x.i], x.j, nm.value, nt.value);
   }
   function iniAct(enc, act, b) {
     const I = iniOf(enc), id = b.dataset.id, find = () => iniEntries(enc).find((y) => y.id === id);
@@ -1952,17 +2203,15 @@ details.lv-sub > summary { color: var(--ink-2); }
       const ru = I.ru || (I.ru = {}), m = ru[id] || (ru[id] = {});
       m[u] = (m[u] || 0) >= n ? 0 : (m[u] || 0) + 1; if (!m[u]) delete m[u]; if (!Object.keys(m).length) delete ru[id];
     }
-    else if (act === "ini-go") { const c = page.querySelector(`.enc-card[data-i="${b.dataset.i}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    else if (act === "ini-go") { const c = page.querySelector(`.enc-card[data-i="${b.dataset.i}"]`); const it = enc.items[+b.dataset.i]; if (it) { cardOpen.add(it.k); if (autoCard === it.k) autoCard = null; showCards(); } if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     else if (act === "ini-addp") { addPlayer(enc); return; }
-    else if (act === "ini-pick") pick = pick && pick.id === id ? null : { id, dur: 0 };
-    else if (act === "ini-dz-pick") dzPick = dzPick === id ? null : id;
-    else if (act === "ini-note" || act === "ini-note-clear") {   // open or close the name and note boxes (closing keeps what's typed)
-      const x = find(); if (!x || x.pc) return;
-      const row = b.closest("li"), it = enc.items[x.i];
-      if (act === "ini-note-clear") setNote(it, x.j, "", "");
-      else if (notePick === id && row) setNote(it, x.j, (row.querySelector(".nt-name") || {}).value || "", (row.querySelector(".nt-note") || {}).value || "");
-      notePick = act === "ini-note" && notePick !== id ? id : null;
+    else if (act === "ini-tray" || act === "ini-pick" || act === "ini-dz-pick" || act === "ini-note") {   // the tray: open on Conditions, change tab, or close
+      keepNote(enc);
+      const shut = act === "ini-tray" && ((pick && pick.id === id) || dzPick === id || notePick === id);
+      pick = dzPick = notePick = null;
+      if (shut) { /* closed */ } else if (act === "ini-dz-pick") dzPick = id; else if (act === "ini-note") notePick = id; else pick = { id, dur: 0 };
     }
+    else if (act === "ini-note-clear") { const x = find(); if (!x || x.pc) return; setNote(enc.items[x.i], x.j, "", ""); notePick = null; pick = { id, dur: 0 }; }
     else if (act.startsWith("ini-dz") || act === "ini-bl") {   // one creature's disease and Blight; the card and the XP follow
       const x = find(); if (!x || !x.canDz) return;
       const it = enc.items[x.i], u = Object.assign({}, x.dzu), D = diseases(), base = itemInfo(it).name, cur = u.d && D.byName[u.d];
@@ -2003,6 +2252,7 @@ details.lv-sub > summary { color: var(--ink-2); }
     saveE(); drawIni();
   }
 
+  let encMenu = false;   // the encounter's settings: party level, reset, clear, delete
   function drawEnc() {
     const enc = curEnc();
     const tabs = `<div class="enc-tabs">${E.list.map((x) => `<button type="button" class="enc-tab" data-enc="${x.id}" aria-pressed="${x.id === E.cur}">${esc(x.name)}<span class="n">${countOf(x)}</span></button>`).join("")}
@@ -2011,32 +2261,35 @@ details.lv-sub > summary { color: var(--ink-2); }
     if (enc) {
       const tools = confirming === "clear" ? `<span class="q">Remove every creature from ${esc(enc.name)}?</span><button type="button" class="btn go" data-act="clear-yes">Clear</button><button type="button" class="btn" data-act="no">Cancel</button>`
         : confirming === "delete" ? `<span class="q">Delete ${esc(enc.name)}?</span><button type="button" class="btn go" data-act="delete-yes">Delete</button><button type="button" class="btn" data-act="no">Cancel</button>`
-        : `<button type="button" class="btn" data-act="board" ${enc.items.length ? "" : "disabled"} title="A big list of the damage each creature has taken, without max HP, to show your players">Damage board</button>
-           <button type="button" class="btn" data-act="reset" ${enc.items.length ? "" : "disabled"}>Reset damage</button>
-           <button type="button" class="btn danger" data-act="clear" ${enc.items.length ? "" : "disabled"}>Clear encounter</button>
-           <button type="button" class="btn danger" data-act="delete">Delete</button>`;
-      body = `<div class="enc-top"><label class="enc-name"><input id="encName" value="${esc(enc.name)}" maxlength="60" aria-label="Encounter name"></label>
-          <div class="enc-tools">${tools}</div></div>
-        <div class="enc-sum" id="encSum">${difficulty(enc)}</div>
+        : `<button type="button" class="btn" data-act="reset" ${enc.items.length ? "" : "disabled"}>Reset damage</button>
+           <button type="button" class="btn danger" data-act="clear" ${enc.items.length ? "" : "disabled"}>Remove all creatures</button>
+           <button type="button" class="btn danger" data-act="delete">Delete encounter</button>`;
+      body = `<div class="enc-top"><span class="enc-diff" id="encDiff" title="How hard this fight is for your party">${difficulty(enc, true)}</span>
+          <div class="enc-tools"><button type="button" class="btn" data-act="board" ${enc.items.length ? "" : "disabled"} title="A big list of the damage each creature has taken, without max HP, to show your players">Damage board</button>
+            <button type="button" class="btn" data-act="enc-menu" aria-expanded="${encMenu}">Encounter settings</button></div></div>
+        <div class="enc-menu"${encMenu ? "" : " hidden"}><label class="enc-name">Name <input id="encName" value="${esc(enc.name)}" maxlength="60" aria-label="Encounter name"></label><div class="enc-sum" id="encSum">${difficulty(enc)}</div><div class="enc-tools">${tools}</div></div>
         <div class="ini-bar" id="iniBar" hidden>
           <div class="ini-now"><span class="ini-txt" id="iniNow"></span>
-            <span class="ini-go"><button type="button" class="btn" data-act="ini-back">◀ Back</button><button type="button" class="btn go" data-act="ini-next">Next turn ▶</button></span></div>
+            <span class="ini-go"><button type="button" class="btn" data-act="ini-back">Back</button><button type="button" class="btn go" data-act="ini-next">Next turn</button></span></div>
           <div class="ini-rem" id="iniRem"></div></div>
         <section class="ini" id="ini" aria-label="Initiative">
           <div class="ini-head"><h2>Initiative</h2><span class="ini-ctl" id="iniCtl"></span></div>
           <p class="ini-hint" id="iniHint"></p>
           <ol class="ini-list" id="iniList"></ol>
-          <div class="ini-add"><input id="iniAdd" maxlength="40" placeholder="Add a player…" autocomplete="off" enterkeyhint="done" aria-label="Add a player to the party">
-            <button type="button" class="btn" data-act="ini-addp">Add</button><span>The party is the same in every encounter.</span></div></section>
-        <div class="enc-add"><input id="encFind" type="search" placeholder="Add a creature: type its name…" autocomplete="off" enterkeyhint="done" aria-label="Find a creature to add">
-          <ul class="enc-found" id="encFound"></ul></div>
-        <p class="enc-hint">Damage is tracked in the initiative list: type the damage dealt (say 7) and press Enter to add it to the total. Type −3 to heal 3, or =20 to set the total. At max HP or more, the creature is down. “Damage board” shows the totals to your players without max HP.</p>
-        <div class="enc-grid">${enc.items.map(card).join("") || `<p class="enc-empty">No creatures yet. Search above, or use + Encounter on any stat block in the Bestiary or the DM's guide.</p>`}</div>`;
+          <div class="ini-foot"><div class="ini-adds">
+            <div class="enc-add"><input id="encFind" type="search" placeholder="Add a creature…" autocomplete="off" enterkeyhint="done" aria-label="Find a creature to add">
+              <ul class="enc-found" id="encFound"></ul></div>
+            <div class="ini-add"><input id="iniAdd" maxlength="40" placeholder="Add a player…" autocomplete="off" enterkeyhint="done" aria-label="Add a player to the party">
+              <button type="button" class="btn" data-act="ini-addp">Add</button></div></div>
+            <details class="how"><summary>How to track damage</summary><p>Type the damage dealt (say 7) in a creature's box and press Enter to add it to the total. Type −3 to heal 3, or =20 to set the total. At max HP or more, the creature is down. “Damage board” shows the totals to your players without max HP. The party is the same in every encounter.</p></details></div></section>
+        <section class="cards" aria-label="Stat blocks"><h2 class="cards-h">Stat blocks</h2>
+          <div class="enc-grid">${enc.items.map(card).join("") || `<p class="enc-empty">No creatures yet. Add one above, or use + Encounter on any stat block in the books.</p>`}</div></section>`;
     }
-    page.innerHTML = `<div class="enc scr" data-scr="${SC.tab}" data-mode="${SC.mode === "places" ? "places" : "combat"}"><div class="crumb"><span>Dungeon Master's tools</span></div>
-      <h1 class="ch">DM Screen<small>The fight in front of you, and what you look up at the table</small></h1>
-      <div class="sync" id="syncBox">${syncHtml()}</div>
-      <div class="scr-grid"><div class="scr-main"><div class="scr-mode" role="group" aria-label="Main screen"><button type="button" data-sa="mode" data-m="combat" aria-pressed="${SC.mode !== "places"}">Combat</button><button type="button" data-sa="mode" data-m="places" aria-pressed="${SC.mode === "places"}">Towns and people</button></div>
+    page.innerHTML = `<div class="enc scr" data-scr="${SC.tab}" data-mode="${SC.mode === "places" ? "places" : "combat"}"><div class="scr-top"><h1>DM Screen</h1>
+        <div class="scr-mode" role="group" aria-label="Main screen"><button type="button" data-sa="mode" data-m="combat" aria-pressed="${SC.mode !== "places"}">Combat</button><button type="button" data-sa="mode" data-m="places" aria-pressed="${SC.mode === "places"}">Towns and people</button></div>
+        <div class="sync" id="syncBox">${syncHtml()}</div></div>
+      ${clockHtml()}
+      <div class="scr-grid"><div class="scr-main">
       <div class="scr-places" id="scrPlaces">${SC.mode === "places" ? placesHtml() : ""}</div><div class="scr-combat">${tabs}${body}
       <p class="enc-foot">${canSync() ? (S.token ? "Encounters, the party and your notes are saved on this device and synced through your GitHub account." : "Encounters, the party and your notes are saved on this device. Sync can share them with your other devices.")
         : "Encounters, the party and your notes are saved in this browser, on this device. The installed app can sync them between your devices."}</p></div></div>${scrSide()}</div></div>`;
@@ -2083,22 +2336,25 @@ details.lv-sub > summary { color: var(--ink-2); }
   page.addEventListener("click", (e) => {
     if (!page.classList.contains("encw")) return;
     const tab = e.target.closest("[data-enc]");
-    if (tab) { E.cur = tab.dataset.enc; confirming = null; iniConfirm = false; rolls = {}; drawEnc(); return; }
+    if (tab) { E.cur = tab.dataset.enc; confirming = null; encMenu = false; iniConfirm = false; rolls = {}; drawEnc(); return; }
     const found = e.target.closest(".enc-found button[data-key]");
     if (found) { addFromSearch(found.dataset.key); return; }
     const b = e.target.closest("[data-act]"); if (!b || b.tagName === "INPUT") return;
     const enc = curEnc(), act = b.dataset.act;
     const card = b.closest(".enc-card"), it = card && enc ? enc.items[+card.dataset.i] : null;
-    if (act === "new") { newEnc(); confirming = null; drawEnc(); const n = $("#encName"); if (n) { n.focus(); n.select(); } return; }
+    if (act === "new") { newEnc(); confirming = null; encMenu = true; drawEnc(); const n = $("#encName"); if (n) { n.focus(); n.select(); } return; }
     if (act.startsWith("sync-")) { syncAct(act, b); return; }
     if (!enc) return;
     if (act.startsWith("ini-")) { iniAct(enc, act, b); return; }
+    if (act === "enc-menu") { encMenu = !encMenu; if (!encMenu) confirming = null; drawEnc(); return; }
+    if (it && act === "card-open") { if (cardOpen.has(it.k)) cardOpen.delete(it.k); else cardOpen.add(it.k); if (autoCard === it.k) autoCard = null; showCards(); return; }
+    if (it && act === "card-setup") { if (setupOpen.has(it.k)) setupOpen.delete(it.k); else setupOpen.add(it.k); showCards(); return; }
     if (act === "board") { boardOn = true; drawBoard(); return; }
     if (act === "reset") enc.items.forEach((x) => { x.hp = x.hp.map((_, j) => maxOf(x, j)); });
     else if (act === "clear" || act === "delete") { confirming = act; }
     else if (act === "no") confirming = null;
     else if (act === "clear-yes") { enc.items = []; enc.ini = null; confirming = null; }
-    else if (act === "delete-yes") { E.list = E.list.filter((x) => x !== enc); E.cur = E.list.length ? E.list[E.list.length - 1].id : null; confirming = null; }
+    else if (act === "delete-yes") { E.list = E.list.filter((x) => x !== enc); E.cur = E.list.length ? E.list[E.list.length - 1].id : null; confirming = null; encMenu = false; }
     else if (act === "inc" && it) { it.hp.push(it.max); if (it.race) it.race.length = it.hp.length; }
     else if (act === "dec" && it && it.hp.length > 1) { iniForget(enc, cid(it, it.hp.length - 1)); it.hp.pop(); if (it.race) it.race.length = it.hp.length; if (it.dzs) { it.dzs.length = it.hp.length; if (!it.dzs.some(Boolean)) delete it.dzs; } for (const k of ["nm", "note"]) if (it[k]) { it[k].length = Math.min(it[k].length, it.hp.length); if (!it[k].some(Boolean)) delete it[k]; } }   // the last one leaves
     else if (act === "to-ini" && it) {   // from a card up to its creatures' rows in the initiative list
@@ -2141,7 +2397,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       rebase(it, () => { it.max = v; }); saveE(); drawEnc();   // the damage taken stays the same
     } else if (t.id === "encSize" || t.id === "encLevel") {
       E.party = { size: +$("#encSize").value || 4, level: +$("#encLevel").value || 1 }; saveE();
-      $("#encSum").innerHTML = difficulty(enc); if (panelTab() === "rules") scrRedraw();
+      drawSum(enc); if (panelTab() === "rules") scrRedraw();
     }
   });
   page.addEventListener("keydown", (e) => {
@@ -2153,7 +2409,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       const next = [...page.querySelectorAll(".ini-row.pc .ini-val")].find((x) => !x.value); if (next) next.focus();
     }
     else if (t.id === "iniAdd") { e.preventDefault(); addPlayer(enc); }
-    else if (t.matches(".nt-name")) { e.preventDefault(); const d = t.closest("li").querySelector('[data-act="ini-note"]'); if (d) d.click(); }
+    else if (t.matches(".nt-name")) { e.preventDefault(); const d = t.closest("li").querySelector('.tray-tabs [data-act="ini-tray"]'); if (d) d.click(); }
     else if (t.id === "syncToken") { e.preventDefault(); syncAct("sync-connect"); }
     else if (t.matches(".cp-own") && enc) { e.preventDefault(); const add = t.parentElement.querySelector('[data-act="ini-own"]'); if (add) add.click(); }
     else if (t.id === "encFind") { e.preventDefault(); const first = findCreatures(t.value)[0]; if (first) addFromSearch(first.key); }
@@ -2174,8 +2430,8 @@ details.lv-sub > summary { color: var(--ink-2); }
   const panelTab = () => SC.tab === "fight" ? SC.last : SC.tab;
   function scrSide() {
     const pt = panelTab();
-    return `<aside class="scr-side" aria-label="DM screen">${clockHtml()}
-      <div class="scr-tabs" role="tablist"><button type="button" class="scr-fight" data-sa="tab" data-t="fight" aria-pressed="${SC.tab === "fight"}">Main</button>${SC_TABS.map(([k, t]) =>
+    return `<aside class="scr-side" aria-label="Look things up">
+      <div class="scr-tabs" role="tablist">${[["combat", "Combat"], ["places", "Towns"]].map(([m, t]) => `<button type="button" class="scr-fight" data-sa="mode" data-m="${m}" aria-pressed="${SC.tab === "fight" && (SC.mode === "places") === (m === "places")}">${t}</button>`).join("")}${SC_TABS.map(([k, t]) =>
         `<button type="button" data-sa="tab" data-t="${k}" aria-pressed="${SC.tab !== "fight" && pt === k}" data-cur="${pt === k}">${t}</button>`).join("")}</div>
       <div class="scr-panel" id="scrPanel">${scrPanel(pt)}</div></aside>`;
   }
@@ -2187,8 +2443,9 @@ details.lv-sub > summary { color: var(--ink-2); }
     box.dataset.scr = SC.tab;
     const pt = panelTab();
     box.querySelectorAll(".scr-tabs [data-t]").forEach((b) => {
-      const k = b.dataset.t; b.setAttribute("aria-pressed", k === "fight" ? SC.tab === "fight" : SC.tab !== "fight" && pt === k); if (k !== "fight") b.dataset.cur = pt === k;
+      const k = b.dataset.t; b.setAttribute("aria-pressed", SC.tab !== "fight" && pt === k); b.dataset.cur = pt === k;
     });
+    box.querySelectorAll(".scr-tabs .scr-fight").forEach((b) => b.setAttribute("aria-pressed", SC.tab === "fight" && (SC.mode === "places") === (b.dataset.m === "places")));
     put($("#scrPanel"), scrPanel(pt));
   }
 
@@ -2555,47 +2812,47 @@ details.lv-sub > summary { color: var(--ink-2); }
       const [x1, y1] = pt(s, R), [x2, y2] = pt(e, R), [lx, ly] = pt((s + e) / 2, R * 0.58);
       return `<g class="clk-q${i === b ? " on" : ""}" data-sa="blk" data-b="${i}" role="button" tabindex="0" aria-pressed="${i === b}" aria-label="${BLOCKS[i][0]}, ${BLOCKS[i][1]}">
         <path d="M${C},${C} L${x1.toFixed(2)},${y1.toFixed(2)} A${R},${R} 0 0 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z"/>
-        <text x="${lx.toFixed(1)}" y="${(ly + 2).toFixed(1)}">${BLOCKS[i][0] === "Afternoon" ? "Day" : BLOCKS[i][0]}</text></g>`;
+        <title>${BLOCKS[i][0]}</title><text x="${lx.toFixed(1)}" y="${(ly + 2).toFixed(1)}">${BLOCKS[i][0] === "Afternoon" ? "Day" : BLOCKS[i][0]}</text></g>`;
     }).join("")}<circle cx="${C}" cy="${C}" r="${R}" class="clk-rim"/></svg>`;
   }
   // meals: each Long Rest needs one (Food and Rest in the Player's Guide); the Long rest button checks and clears the ticks
   function fedHtml(c) {
     const ps = (E.players || []).filter((p) => p && p.name); if (!ps.length) return "";
-    return `<div class="clk-fed"><span class="clk-fedl"><a href="#guide-house-rules--food-and-rest">Fed</a></span>${ps.map((p) =>
+    return `<div class="clk-fed"><span class="clk-fedl"><a href="#guide-house-rules--food-and-rest">Fed today</a></span>${ps.map((p) =>
       `<label><input type="checkbox" data-sa="fed" data-id="${esc(p.id)}"${c.fed[p.id] ? " checked" : ""}> ${esc(p.name)}</label>`).join("")}</div>`;
   }
+  const fedNow = () => (E.players || []).map((p) => p && p.id + ":" + p.name).join("|");
   let fedSig = null;   // players are added and removed by the fight beside the clock, so keep the Fed row in step with them
   function fedSync() {
-    const sig = (E.players || []).map((p) => p && p.id + ":" + p.name).join("|"); if (sig === fedSig) return; fedSig = sig;
-    const box = $("#scrClock"); if (!box) return;
-    const old = box.querySelector(".clk-fed"), html = fedHtml(clk());
-    if (old) { if (html) old.outerHTML = html; else old.remove(); }
-    else if (html) { const ed = box.querySelector(".clk-btns"); const at = box.querySelector(".clk-edit") || ed; if (at) at.insertAdjacentHTML("afterend", html); }
+    if (fedNow() !== fedSig && $("#scrClock")) clockRedraw();
   }
   ["click", "keyup", "change"].forEach((ev) => page.addEventListener(ev, () => { if (page.classList.contains("encw")) setTimeout(fedSync, 0); }));
-  let clockEdit = false;
+  let clockOpen = false;   // the rest of the day's details: the date, holidays, what's open in town
   function clockHtml() {
+    fedSig = fedNow();
     const c = clk(), b = c.b, today = holidays().filter((h) => h.m === c.m && h.d === c.d);
     let next = null;
     for (let n = 1; n <= 365 && !next; n++) { const t = { y: c.y, m: c.m, d: c.d }; shiftDays(t, n); const h = holidays().filter((x) => x.m === t.m && x.d === t.d); if (h.length) next = { n, h }; }
     const day = dayNo(c) - dayNo(START) + 1, w = c.wx[dkey(c)] || "";
-    const edit = clockEdit ? `<div class="clk-edit"><select data-sa="cd" aria-label="Day">${Array.from({ length: MONTHS[c.m][1] }, (_, i) => `<option${i + 1 === c.d ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
-      <select data-sa="cm" aria-label="Month">${MONTHS.map(([n], i) => `<option value="${i}"${i === c.m ? " selected" : ""}>${n}</option>`).join("")}</select>
-      <label class="clk-y">3E <input type="number" data-sa="cy" value="${c.y}" min="1" max="433" aria-label="Year"></label>
-      <button type="button" class="btn" data-sa="cstart">Landfall</button><button type="button" class="btn go" data-sa="cdone">Done</button></div>` : "";
-    return `<div class="clk" id="scrClock">${wheel(b)}
-      <div class="clk-info">
-        <div class="clk-date"><b>${weekday(c)}, ${c.d} ${MONTHS[c.m][0]}</b> <span>3E ${c.y}</span></div>
-        <div class="clk-sub">${BLOCKS[b][0]} · ${BLOCKS[b][1]} · ${day >= 1 ? `day ${day} of the campaign` : `${1 - day} day${1 - day > 1 ? "s" : ""} before landfall`}</div>
-        <div class="clk-btns"><button type="button" class="btn" data-sa="dprev" aria-label="Back a day">‹ Day</button><button type="button" class="btn" data-sa="next">Next block</button><button type="button" class="btn" data-sa="rest" title="A Long Rest ends at Morning of the next day">Long rest</button><button type="button" class="btn" data-sa="dnext" aria-label="Forward a day">Day ›</button><button type="button" class="btn" data-sa="cedit" aria-pressed="${clockEdit}">Set date</button></div>
-        ${edit}
-        ${fedHtml(c)}
+    const more = clockOpen ? `<div class="clk-more">
         <p class="clk-town">${esc(inTown(b))}</p>
-        <div class="clk-wx"><label>Weather <select data-sa="wx"><option value="">Not rolled</option>${WX_NAMES.map((x) => `<option${x === w ? " selected" : ""}>${x}</option>`).join("")}</select></label>
-          ${w ? `<span class="clk-wxe">${wxEffect(w)}</span>` : `<span class="clk-wxe"><a href="#reckoning-weather">Roll a d20</a> each Morning.</span>`}</div>
-        ${today.length ? today.map((h) => `<p class="clk-fest"><b>Today: ${esc(h.name)}.</b> ${esc(h.what)}</p>`).join("") : ""}
-        ${next ? `<p class="clk-next">Next: ${next.h.map((h) => esc(h.name)).join(", ")}, ${next.n === 1 ? "tomorrow" : `in ${next.n} days`}. <a href="#reckoning-festivals-and-holy-days">Holidays ›</a> <a href="#reckoning-countdowns">Countdowns ›</a></p>` : ""}
-      </div></div>`;
+        ${next ? `<p class="clk-next">Next holiday: ${next.h.map((h) => esc(h.name)).join(", ")}, ${next.n === 1 ? "tomorrow" : `in ${next.n} days`}. <a href="#reckoning-festivals-and-holy-days">Holidays ›</a> <a href="#reckoning-countdowns">Countdowns ›</a></p>` : ""}
+        <div class="clk-edit"><span class="clk-lab">Date</span><button type="button" class="btn" data-sa="dprev" aria-label="Back a day">‹ Day</button>
+          <select data-sa="cd" aria-label="Day">${Array.from({ length: MONTHS[c.m][1] }, (_, i) => `<option${i + 1 === c.d ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
+          <select data-sa="cm" aria-label="Month">${MONTHS.map(([n], i) => `<option value="${i}"${i === c.m ? " selected" : ""}>${n}</option>`).join("")}</select>
+          <label class="clk-y">3E <input type="number" data-sa="cy" value="${c.y}" min="1" max="433" aria-label="Year"></label>
+          <button type="button" class="btn" data-sa="dnext" aria-label="Forward a day">Day ›</button>
+          <button type="button" class="btn" data-sa="cstart" title="Set the date back to the day the party landed">Back to landfall</button></div></div>` : "";
+    return `<section class="clk${clockOpen ? " open" : ""}" id="scrClock" aria-label="The day">
+      <div class="clk-row"><div class="clk-day">${wheel(b)}<div>
+          <div class="clk-date"><b>${weekday(c)}, ${c.d} ${MONTHS[c.m][0]}</b> <span>3E ${c.y}</span></div>
+          <div class="clk-sub">${BLOCKS[b][0]}, ${BLOCKS[b][1]} · ${day >= 1 ? `day ${day} of the campaign` : `${1 - day} day${1 - day > 1 ? "s" : ""} before landfall`}</div></div></div>
+        <div class="clk-btns"><button type="button" class="btn" data-sa="next">Next block</button><button type="button" class="btn" data-sa="rest" title="A Long Rest ends at Morning of the next day">Long rest</button><button type="button" class="btn" data-sa="cedit" aria-expanded="${clockOpen}">Day details</button></div></div>
+      ${today.map((h) => `<p class="clk-fest"><b>Today: ${esc(h.name)}.</b> ${esc(h.what)}</p>`).join("")}
+      <div class="clk-line"><div class="clk-wx"><label>Weather <select data-sa="wx"><option value="">Not rolled</option>${WX_NAMES.map((x) => `<option${x === w ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+          <span class="clk-wxe${w ? "" : " none"}">${w ? wxEffect(w) : `<a href="#reckoning-weather">Roll a d20</a> each Morning.`}</span></div>
+        ${fedHtml(c)}</div>
+      ${more}</section>`;
   }
   const clockRedraw = () => { const box = $("#scrClock"); if (box) box.outerHTML = clockHtml(); };
   function clockSet() { saveE(); clockRedraw(); }
@@ -2613,8 +2870,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       shiftDays(c, 1); c.b = 0; if (curseRest()) { saveE(); clockRedraw(); if (SC.tab !== "statue") { SC.tab = "statue"; SC.last = "statue"; saveSC(); scrRedraw(); } else curseRedraw(); return; } }   // a day runs Morning to Night, so waking is always the next date's Morning
     else if (a === "dnext") shiftDays(c, 1);
     else if (a === "dprev") shiftDays(c, -1);
-    else if (a === "cedit") { clockEdit = !clockEdit; clockRedraw(); return; }
-    else if (a === "cdone") { clockEdit = false; clockRedraw(); return; }
+    else if (a === "cedit") { clockOpen = !clockOpen; clockRedraw(); return; }
     else if (a === "cstart") Object.assign(c, START);
     else if (a === "advance") { advance(+b.dataset.n); toast(`The clock moves on ${b.dataset.n} block${+b.dataset.n > 1 ? "s" : ""}: ${weekday(c)}, ${c.d} ${MONTHS[c.m][0]}, ${BLOCKS[c.b][0]}.`); }
     else return;
@@ -2695,7 +2951,7 @@ details.lv-sub > summary { color: var(--ink-2); }
       if (!name || hs.some((x) => x.n === name)) return;
       hs.push({ n: name, w: 0, f: 0, has: true, d: 0, pend: false, last: "" });
     } else if (!h) return;
-    else if (a === "cu-x") { if (!confirm(`Stop tracking ${h.n}? Their count of failures is lost.`)) return; hs.splice(+b.dataset.i, 1); }
+    else if (a === "cu-x") { if (!b.dataset.sure) { b.dataset.sure = "1"; b.className = "btn danger"; b.textContent = "Stop tracking?"; b.title = "Their count of failures is lost"; return; } hs.splice(+b.dataset.i, 1); }
     else if (a === "cu-plus") h.f++;
     else if (a === "cu-minus") h.f = Math.max(0, h.f - 1);
     else if (a === "cu-pass" || a === "cu-fail") {
@@ -2890,9 +3146,10 @@ details.lv-sub > summary { color: var(--ink-2); }
   }
   function placesRedraw() { const box = $("#scrPlaces"); if (box) box.innerHTML = placesHtml(); }
   function setMode(m) {
-    SC.mode = m; saveSC();
+    SC.mode = m; if (matchMedia("(max-width: 1099px)").matches) SC.tab = "fight"; saveSC();
     const box = page.querySelector(".scr"); if (box) box.dataset.mode = m;
-    page.querySelectorAll("[data-sa='mode']").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m));
+    page.querySelectorAll(".scr-mode [data-sa='mode']").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m));
+    scrRedraw();
     if (m === "places") placesRedraw();
   }
   page.addEventListener("click", (e) => {
